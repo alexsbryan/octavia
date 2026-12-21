@@ -37,7 +37,9 @@ facts, and `group_json` answers a page in JSON. `octavia::canon` is the canon
 profile, which turns a canon log into the basis Eudoxia judges with. Both
 moved here from Eudoxia with their behaviour kept. Their frozen vectors moved
 too, checked byte for byte by `scripts/check_frozen.py`
-(`tests/conformance/SOURCE`). `scripts/check_plants.py` plants a fault in
+(`tests/conformance/SOURCE`). `wasm/` builds `group_json` for a page that may run no WebAssembly
+(`wasm/build.sh`: the wasm and its plain JavaScript, each held to the frozen
+group vectors). `scripts/check_plants.py` plants a fault in
 each guarded line, here or in the Eudoxia sources cargo resolved, and expects
 the named test to catch it.
 
