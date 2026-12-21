@@ -25,7 +25,11 @@ Nobody is in charge of the net. That is the point of the net.
 
 ## Status
 
-Design, not yet code. The crate is a doc comment and a promise.
+Early. `octavia::facts` reads each alternative a record leaves open with
+canon, hands Eudoxia the filings canon decided, and returns the facts a use
+is judged on. `Governance` serves canon's own reading of each alternative
+for a page to explain. When the alternatives disagree on who holds a seat,
+octavia never merges them into one seat.
 
 ## License
 
