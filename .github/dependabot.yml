@@ -1,0 +1,33 @@
+# Routine version drift, budgeted: one grouped PR per ecosystem per month.
+#
+# Cargo takes compatible updates only (`lockfile-only`). A semver-breaking
+# upgrade is a migration, started by hand on a branch. A NEW dependency is a
+# change to the shape of the tree and does not come through here.
+#
+# Security advisories are configured in Settings → Code security and keep
+# their own immediate cadence.
+version: 2
+updates:
+  - package-ecosystem: cargo
+    directory: "/"
+    schedule:
+      interval: monthly
+    versioning-strategy: lockfile-only
+    open-pull-requests-limit: 1
+    groups:
+      cargo:
+        patterns: ["*"]
+    commit-message:
+      prefix: "chore(deps)"
+
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 1
+    groups:
+      actions:
+        patterns: ["*"]
+        update-types: ["major", "minor", "patch"]
+    commit-message:
+      prefix: "chore(ci)"

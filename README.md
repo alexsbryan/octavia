@@ -1,0 +1,33 @@
+# octavia
+
+A thin bridge that reads what a group decided and hands the locks plain facts.
+
+Calvino's Octavia is a city strung on a net between two mountains, over a
+long drop. This one hangs between two crates that never touch:
+
+- [**canon**](https://github.com/alexsbryan/canon) decides what a group decided.
+- [**Eudoxia**](https://github.com/alexsbryan/eudoxia) decides what those decisions let happen at a door.
+- **octavia** carries canon's decisions across to Eudoxia as plain facts, and
+  shows a page how each decision came about.
+
+Eudoxia compiles and tests with no canon crate in sight. Only octavia knows
+both, which keeps each of them free to change.
+
+## What it will not do
+
+octavia creates no authority. It never counts a vote, invents a holder or
+issues a permit. If canon has no answer, octavia passes on the gap rather
+than filling it. The governance view it serves (pending motions, votes,
+objections, deadlines, what it would take to carry) explains a decision and
+opens nothing; only Eudoxia, on the trusted path, decides a use.
+
+Nobody is in charge of the net. That is the point of the net.
+
+## Status
+
+Design, not yet code. The crate is a doc comment and a promise.
+
+## License
+
+[AGPL-3.0-or-later](LICENSE). Contributions are under a
+[CLA](docs/CLA.md); see [CONTRIBUTING](docs/CONTRIBUTING.md).

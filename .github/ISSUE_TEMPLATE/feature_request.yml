@@ -1,0 +1,30 @@
+name: Feature request or idea
+description: Suggest something new, or a change to how something works.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: >
+        Describe the need, not only the solution. What is hard or impossible
+        today?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help
+      description: The change you have in mind, if any. Rough is fine.
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What you've tried or considered
+  - type: checkboxes
+    id: fit
+    attributes:
+      label: Fit
+      description: Optional, but it helps to know the shape.
+      options:
+        - label: This adds no authority — it translates what canon decided, nothing more
+        - label: This keeps Eudoxia free of any canon crate

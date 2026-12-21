@@ -1,0 +1,44 @@
+name: Bug report
+description: Something isn't working the way it should.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for filing this. If it is a security issue — a fact octavia
+        handed on that canon never decided, or a page view that grants
+        something — please **don't** file it here. See
+        [SECURITY.md](https://github.com/alexsbryan/octavia/blob/main/SECURITY.md).
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What did you run, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      description: The exact commands or a minimal test, in order.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: '`git rev-parse --short HEAD`, since there are no releases yet.'
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: OS and architecture
+      placeholder: 'e.g. "macOS 15, M2" or "Fedora 43, x86_64"'
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: What it printed
+      render: text

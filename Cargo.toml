@@ -1,0 +1,18 @@
+[package]
+name = "octavia"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+license = "AGPL-3.0-or-later"
+description = "A thin bridge that reads canon's decisions and hands Eudoxia plain decided facts. Adds no authority."
+repository = "https://github.com/alexsbryan/octavia"
+readme = "README.md"
+
+# No dependencies yet: canon and Eudoxia arrive with the first real code.
+[dependencies]
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+all = "warn"

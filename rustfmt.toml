@@ -1,0 +1,4 @@
+# Stock defaults. This file gives formatting config one home, and lets a bare
+# `rustfmt` outside cargo pick the same edition `cargo fmt` reads from the
+# manifest. rust-toolchain.toml pins the formatter itself.
+edition = "2024"

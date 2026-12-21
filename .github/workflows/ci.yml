@@ -1,0 +1,69 @@
+# CI for octavia: rustfmt, clippy at zero warnings, and the suite, on the
+# toolchain rust-toolchain.toml pins (1.95.0). No ratchet and no advisory
+# tier: a tree this size can be held at zero.
+#
+# CI confirms the local gate on a clean checkout and gates contributions from
+# machines we don't control; the same three commands run locally.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  # No-op until a merge queue is enabled in repo settings.
+  merge_group:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  fmt:
+    name: Format
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # rust-toolchain.toml pins the version and the components, so the
+      # formatter here is the same one your editor runs.
+      - run: cargo fmt --all --check
+
+  test:
+    name: Clippy + Test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: Swatinem/rust-cache@v2
+        with:
+          # Only main writes the shared cache; PR runs read it.
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Clippy (no warnings)
+        run: cargo clippy --all-targets -- -D warnings
+      - name: Test
+        run: cargo test
+
+  # The one required check, so branch protection has a single stable name.
+  ci-ok:
+    name: CI OK
+    if: always()
+    needs: [fmt, test]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify nothing failed or was cancelled
+        run: |
+          results='${{ join(needs.*.result, ' ') }}'
+          echo "job results: $results"
+          for r in $results; do
+            case "$r" in
+              success|skipped) ;;
+              *) echo "::error::a required job reported '$r'"; exit 1 ;;
+            esac
+          done
+          echo "all green"
