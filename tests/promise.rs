@@ -1,5 +1,6 @@
 //! One warranted answer across the readings a record leaves open: a request bound to an appointment is let in only
 //! where one appointment works in every reading, and two readings never pool into one seat.
+mod house;
 use canon_core::{Act, ActKind};
 use eudoxia as k;
 use octavia::group::Slice as Record;
@@ -241,4 +242,90 @@ fn a_request_pinned_to_a_seat_binds_to_that_seat_alone() {
     assert!(!permitted(&verdict(&f, pinned(&nine))));
     let f = read_as(Takes::Named, vec![], vec![six.clone(), nine]);
     assert!(!permitted(&verdict(&f, pinned(&six))));
+}
+
+/// Sam and Tess's house, whose commands room Tess alone decides, approving Kim's 240 °C twice: J at 1200 and, in the
+/// same words, K at 1300, each put by Sam and agreed by Tess. Sam then asks to remove each; Tess's last entry says yes
+/// to one of the removals, or `instead`, and which can't be told. The record read both ways.
+fn two_approvals(
+    instead: impl FnOnce(&mut house::House, &str, &str) -> (Act, Act),
+) -> (Facts, String, String) {
+    use octavia::group::{COMMANDS, Command, Key};
+    let mut h = house::House::new(&["sam", "tess"]);
+    let tess = json!({"rule":"joint","holders":[format!("human:{}", key("tess"))]});
+    h.adopt(COMMANDS, tess, 1100, "sam");
+    let command = Value::Command(Command {
+        key: Some(Key {
+            max: 240,
+            min: 240,
+            name: "temperature".into(),
+            unit: "celsius".into(),
+        }),
+        lender: key("sam"),
+        names: vec![],
+        people: [key("kim")].into(),
+        resource: printer().0,
+        v: 1,
+        verb: SET.into(),
+    });
+    let mut approve = |at| {
+        let id = h.propose(Some(COMMANDS), command.clone(), at, "sam");
+        h.place(&id, COMMANDS, at, "sam");
+        h.yes(&id, at + 1, "tess");
+        id
+    };
+    let (j, k) = (approve(1200), approve(1300));
+    let (no_j, no_k) = (h.retract(&j, 1400, "sam"), h.retract(&k, 1401, "sam"));
+    let either = instead(&mut h, &no_j, &no_k);
+    let record = Record {
+        members: h.members(),
+        acts: h.acts.clone(),
+        complete: true,
+        unsure: vec![vec![either.0, either.1]],
+    };
+    (octavia::facts(&record, AT), j, k)
+}
+
+fn yes_to(about: &str, at: i64) -> Act {
+    act(
+        json!({"op":"position","about":about,"pull":"toward","because":""}),
+        at,
+        "tess",
+    )
+}
+
+/// What the door's walk said of the house, and the approvals a page's yes cites.
+fn cited(f: &Facts) -> (door::Answer, Vec<String>) {
+    let groups = BTreeMap::from([("g1".to_string(), f.clone())]);
+    let d = door::door_facts(&lend(), &groups, &sent(vec![]), f.at).unwrap();
+    let by = match check_lend_facts(f, &lend(), "g1", &asked(vec![])) {
+        Decision::Permit { by, .. } => by,
+        _ => vec![],
+    };
+    (d.walk.groups["g1"].clone(), by)
+}
+
+/// J stands in one reading and K in the other: each lets Kim in alone, but no one approval is in both, so there is no
+/// warrant to cite and no yes, at the door or on the page.
+#[test]
+fn j_in_one_reading_and_k_in_the_other_warrant_nothing() {
+    let (f, ..) = two_approvals(|_, no_j, no_k| (yes_to(no_j, 1500), yes_to(no_k, 1500)));
+    assert_eq!(f.alternatives.len(), 2);
+    let v = verdict(&f, vec![]);
+    assert_eq!(v.0, k::Decision::Undetermined, "{v:?}");
+    assert!(matches!(v.1, Decision::Unknown { .. }), "{v:?}");
+}
+
+/// J and K in one reading, K alone in the other: K is in both, so Kim is let in on K, and the door and the page cite K.
+#[test]
+fn k_in_every_reading_lets_kim_in_on_k() {
+    let (f, _, k) = two_approvals(|_, no_j, _| (yes_to(no_j, 1500), prose("nothing", 1500)));
+    assert_eq!(f.alternatives.len(), 2);
+    assert!(permitted(&verdict(&f, vec![])));
+    let (at_door, by) = cited(&f);
+    assert!(
+        matches!(&at_door, door::Answer::Yes { by, .. } if *by == vec![k.clone()]),
+        "{at_door:?}"
+    );
+    assert_eq!(by, vec![k]);
 }

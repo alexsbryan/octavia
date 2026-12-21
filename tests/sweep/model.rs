@@ -35,8 +35,9 @@
 //! - a key act whose signature a carrier dropped counts for nothing and changes nothing;
 //! - a group that keeps a use out says what did: no approval covering it where one is needed, and each part of each
 //!   limit it binds that keeps it out, judged alone; in any reading, where every reading keeps it out;
-//! - a group lets a use in only where every reading lets it in on the same terms (the approvals it needs, the limits
-//!   binding any part): readings that let it in on different ones leave it unknown;
+//! - a group lets a use in only where every reading lets it in under the same limits binding any part, and on a
+//!   warrant every reading holds: where any reading rests on an approval, one approval in every reading; readings
+//!   that let it in otherwise leave it unknown;
 use super::story::*;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -666,11 +667,21 @@ fn judged(h: &History, lent: &Lent, ask: &Ask, required: bool) -> (Verdict, BTre
     let each: Vec<(Verdict, BTreeSet<Why>, BTreeSet<String>)> = (asides(h).iter())
         .map(|aside| group_once(&Reading::new(h, aside, ask.at), lent, ask, required, &bound))
         .collect();
-    // A let-in stands only where every reading lets it in on the same terms: a reading in doubt is never a yes.
-    let alike = |(v, _, rests): &(Verdict, _, BTreeSet<String>)| {
-        *v == each[0].0 && (*v != Verdict::Permit || *rests == each[0].2)
+    // A let-in stands only under the same limits in every reading, on a warrant every reading holds: where any rests
+    // on an approval, one in every reading. A reading in doubt is never a yes.
+    let rested = |rests: &BTreeSet<String>, on: &str| -> BTreeSet<String> {
+        (rests.iter())
+            .filter(|r| r.starts_with(on))
+            .cloned()
+            .collect()
     };
-    if !each.iter().all(alike) {
+    let approvals = |rests: &BTreeSet<String>| rested(rests, "approval ");
+    let terms = (each.iter()).all(|(_, _, r)| rested(r, "limit ") == rested(&each[0].2, "limit "));
+    let common =
+        (each.iter().skip(1)).fold(approvals(&each[0].2), |c, (_, _, r)| &c & &approvals(r));
+    let warranted = common.is_empty() == each.iter().all(|(_, _, r)| approvals(r).is_empty());
+    let alike = each.iter().all(|(v, ..)| *v == each[0].0);
+    if !alike || (each[0].0 == Verdict::Permit && !(warranted && terms)) {
         return (Verdict::Unknown, BTreeSet::new());
     }
     let why = (each.iter())

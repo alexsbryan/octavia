@@ -18,7 +18,7 @@ cases = [
     # eudoxia:community/src/group/check.rs
     ("group: access: a page reads a lend's terms as binding every setting", 'eudoxia:community/src/group/check.rs', 'Some((l, g)) => Given::of_lend(facts, l, g, comes),',
      'Some(_) => Given::Whole,', 'access', 'a_group_rule_naming_only_some_members_binds_only_on_the_owners_yes'),
-    ('group: readings that differ answered as the first', 'eudoxia:community/src/group/check.rs', '        Some(_) => Decision::Unknown {\n            reason: Reason::Unsure,\n        },',
+    ('group: readings that differ answered as the first', 'eudoxia:community/src/group/check.rs', '        Some(_) => unsure,',
      '        Some(d) => d.clone(),', 'group', 'every_group_vector_answers_as_frozen'),
     # eudoxia:community/src/group/door.rs
     ("group: access: an action the owner no longer offers let in by the group's yes", 'eudoxia:community/src/group/door.rs', 'part: Offered::Guests | Offered::Action',
@@ -65,8 +65,8 @@ cases = [
      'let comes_as = Comes::Member;', 'access', 'who_decides_each_part_of_a_lend_is_said_before_any_rule'),
     ("a required group's approvals said in its main room", 'eudoxia:community/src/group/walk.rs', 'Some(Because::Required), Some(COMMANDS)));',
      'Some(Because::Required), None));', 'access', 'who_decides_each_part_of_a_lend_is_said_before_any_rule'),
-    ('group: a door yes on readings that differ on why', 'eudoxia:community/src/group/walk.rs', 'Answer::Yes { .. } => each.iter().all(|a| a == first),',
-     'Answer::Yes { .. } => each.iter().all(|a| kind(a) == kind(first)),', 'access', 'two_different_appointments_for_the_same_person'),
+    ('group: a door yes on readings that differ on why', 'eudoxia:community/src/group/walk.rs', 'let alike = yeses.iter().all(|(_, _, s, _)| *s == seats);',
+     'let alike = true;', 'access', 'two_different_appointments_for_the_same_person'),
     ('group: delegation: a handing of one kind unbinds another', 'eudoxia:community/src/group/walk.rs', 'h.from <= since && inside(h)',
      'h.from <= i64::MAX && inside(h)', 'access', 'a_handing_reaches_only_what_is_put_from_when_it_holds'),
     ('group: delegation: a handing ignored', 'eudoxia:community/src/group/walk.rs', 'if let Some(handed) = kind.and_then(|k| handed.binds(act, k)) {',
@@ -514,6 +514,13 @@ cases = [
      '((*w == p.by).then_some(Say::Yes)).or_else(|| says.get(w).copied())', 'group_sweep', 'each_person_counts_once_by_their_latest_word'),
     ('group: the model holds a proposer a yes whatever they say after (swept)', 'tests/sweep/model.rs', '(says.get(w).copied()).or_else(|| (*w == p.by).then_some(Say::Yes))',
      '((*w == p.by).then_some(Say::Yes)).or_else(|| says.get(w).copied())', 'group_sweep', 'the_door_answers_every_generated_history_as_the_plain_model_does'),
+    # tests/promise.rs: two approvals in the same words, each standing in one reading or both
+    ('promise: an approval one reading lacks lets her in', 'eudoxia:community/src/group/walk.rs',
+     '.filter(|a| yeses.iter().all(|(b, ..)| b.contains(a)))', '.filter(|a| yeses.iter().any(|(b, ..)| b.contains(a)))',
+     'promise', 'j_in_one_reading_and_k_in_the_other_warrant_nothing'),
+    ('promise: an approval in every reading refused for the others beside it', 'eudoxia:community/src/group/walk.rs',
+     '.filter(|a| yeses.iter().all(|(b, ..)| b.contains(a)))', '.filter(|_| yeses.iter().all(|(b, ..)| *b == by))',
+     'promise', 'k_in_every_reading_lets_kim_in_on_k'),
     # tests/access_model.rs: the access model's comparisons, each setting written as Eudoxia spells it
     ('access model: a together never required', 'eudoxia:community/src/group/walk.rs', '.filter(|x| x.jobs.contains(&j.name))',
      '.filter(|_| false)', 'access_model', 'every_access_model_comparison_answers_as_the_model_does'),
