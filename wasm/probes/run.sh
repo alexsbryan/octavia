@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # run.sh — the probes on the lean engine, from a build of build.sh (target/decide/): close-tabs against the
-# native engine, the wasm and the wasm2js JavaScript; access-model against both builds. Each act is minted natively by
-# canon-core (the build carries the engine alone). Writes only under target/.
+# native engine, the wasm and the wasm2js JavaScript (the access-model comparisons are tests/access_model.rs). Each act
+# is minted natively by canon-core (the build carries the engine alone). Writes only under target/.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 OUT=target/decide
@@ -35,6 +35,3 @@ fn main() -> io::Result<()> {
 }
 RUST
 node probes/close-tabs.mjs "$NATIVE/group-json" "$OUT/decide.wasm" "$OUT/decide.js"
-for build in "$OUT/decide.wasm" "$OUT/decide.js"; do
-  node probes/access-model.mjs "$NATIVE/group-json" "$build"
-done

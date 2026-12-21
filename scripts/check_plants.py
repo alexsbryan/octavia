@@ -514,6 +514,11 @@ cases = [
      '((*w == p.by).then_some(Say::Yes)).or_else(|| says.get(w).copied())', 'group_sweep', 'each_person_counts_once_by_their_latest_word'),
     ('group: the model holds a proposer a yes whatever they say after (swept)', 'tests/sweep/model.rs', '(says.get(w).copied()).or_else(|| (*w == p.by).then_some(Say::Yes))',
      '((*w == p.by).then_some(Say::Yes)).or_else(|| says.get(w).copied())', 'group_sweep', 'the_door_answers_every_generated_history_as_the_plain_model_does'),
+    # tests/access_model.rs: the access model's comparisons, each setting written as Eudoxia spells it
+    ('access model: a together never required', 'eudoxia:community/src/group/walk.rs', '.filter(|x| x.jobs.contains(&j.name))',
+     '.filter(|_| false)', 'access_model', 'every_access_model_comparison_answers_as_the_model_does'),
+    ('access model: a held job not named read as malformed', 'eudoxia:community/src/group/walk.rs', 'None => Err(Reason::NotActivated),',
+     'None => Err(Reason::Malformed),', 'access_model', 'every_access_model_comparison_answers_as_the_model_does'),
 ]
 
 
