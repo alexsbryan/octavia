@@ -34,6 +34,8 @@ jobs:
       # rust-toolchain.toml pins the version and the components, so the
       # formatter here is the same one your editor runs.
       - run: cargo fmt --all --check
+      # Frozen vectors and the canon profile's acceptance law (tests/conformance/SOURCE, fixtures/contract/SOURCE).
+      - run: python3 scripts/check_frozen.py
 
   test:
     name: Clippy + Test

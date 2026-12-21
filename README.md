@@ -31,6 +31,16 @@ is judged on. `Governance` serves canon's own reading of each alternative
 for a page to explain. When the alternatives disagree on who holds a seat,
 octavia never merges them into one seat.
 
+`octavia::group` holds the record layer Eudoxia once carried: `fold` reads a
+carrier's record into a `GroupState`, `facts_of` turns that into Eudoxia's
+facts, and `group_json` answers a page in JSON. `octavia::canon` is the canon
+profile, which turns a canon log into the basis Eudoxia judges with. Both
+moved here from Eudoxia with their behaviour kept. Their frozen vectors moved
+too, checked byte for byte by `scripts/check_frozen.py`
+(`tests/conformance/SOURCE`). `scripts/check_plants.py` plants a fault in
+each guarded line, here or in the Eudoxia sources cargo resolved, and expects
+the named test to catch it.
+
 ## License
 
 [AGPL-3.0-or-later](LICENSE). Contributions are under a

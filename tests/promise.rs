@@ -2,13 +2,13 @@
 //! where one appointment works in every reading, and two readings never pool into one seat.
 use canon_core::{Act, ActKind};
 use eudoxia as k;
-use eudoxia_community::group::{
+use octavia::group::Slice as Record;
+use octavia::group::{
     Active, Amount, Asked, Decision, Declared, Job, Offer, Seat, Setting, Starts, Takes, ThingId,
     Use, Value, Who, check_lend_facts,
     door::{self, Comes, Gives, Lend, Sent, Stated, Using},
     facts::Facts,
 };
-use octavia::Record;
 use serde_json::{Value as Json, json};
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};

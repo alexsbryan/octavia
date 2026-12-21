@@ -1,0 +1,8 @@
+Frozen vectors, moved from Eudoxia (https://github.com/alexsbryan/eudoxia),
+community/tests/conformance/, at commit 5d0ee94, byte for byte. They are
+checked here unchanged: scripts/check_frozen.py holds each file to its
+sha256 below, and the group, group_commands and group_rbac suites read them.
+
+b4b27ee71001f987bfadd37e242803758354b2e9d35e6199e0b7e058fbeb5e55  group.json
+0fe3b5ab2c126a250bc66e59f320d7c6acad03e7848f8a475755026025090eec  record.json
+3b147e9048198daf5a7deb040b93b67cab7c1075a9b7cf5d8b139a00803bdb7f  commands.json

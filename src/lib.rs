@@ -18,8 +18,13 @@
 //! and never issues a permit. It translates what canon decided and passes on
 //! what Eudoxia needs; when canon has no answer, octavia says so rather than
 //! supplying one. A governance view is an explanation, and grants nothing.
+extern crate alloc;
+
+pub mod canon;
+pub mod group;
+
 use canon_core::{Act, ActId, ActKind, Decides, Pull, Scope};
-use canon_institution::group::{self, Absence, Declaration, Edition, Kind, Outcome};
+use canon_institution::group::{self as reading, Absence, Declaration, Edition, Kind, Outcome};
 use eudoxia_community::group::{
     Answer, COMMANDS, Setting, Value, Why,
     facts::Facts,
@@ -36,18 +41,8 @@ const READINGS: usize = 64;
 /// A member's acceptance of a seat, as the app writes it.
 const ACCEPTS: &str = "svrngs.accepts/1";
 
-/// A group's record as its carrier holds it: who belongs, every act, whether the chains were whole, and each entry it
-/// couldn't tell the act of, as the acts it could be.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct Record {
-    pub members: Vec<Act>,
-    pub acts: Vec<Act>,
-    pub complete: bool,
-    pub unsure: Vec<Vec<Act>>,
-}
-
 /// The facts Eudoxia judges a use on, from `record` at `at`: canon's reading of each alternative, as plain filings.
-pub fn facts(record: &Record, at: i64) -> Facts {
+pub fn facts(record: &group::Slice, at: i64) -> Facts {
     let view = Governance::of(record, at);
     let readings: Vec<Filings> = (view.each.iter().zip(view.readings()))
         .map(|(all, read)| Filings {
@@ -75,7 +70,7 @@ pub struct Governance {
 
 impl Governance {
     /// `record`'s alternatives at `at`, each with only the acts whose signatures canon counts.
-    pub fn of(record: &Record, at: i64) -> Self {
+    pub fn of(record: &group::Slice, at: i64) -> Self {
         let each = (alternatives(record).iter())
             .map(|acts| counted(&record.members, acts))
             .collect();
@@ -86,16 +81,16 @@ impl Governance {
         }
     }
     /// canon's reading of each alternative: one, unless the record leaves more open; none past what is judged.
-    pub fn readings(&self) -> Vec<group::Reading<'_>> {
+    pub fn readings(&self) -> Vec<reading::Reading<'_>> {
         let root = Scope::new(HOUSE).expect("the house is a room");
         (self.each.iter())
-            .map(|all| group::read(EDITION, &root, &self.members, all, self.at, declared))
+            .map(|all| reading::read(EDITION, &root, &self.members, all, self.at, declared))
             .collect()
     }
 }
 
 /// Each alternative `record` leaves open, as the acts it holds; none past [`READINGS`].
-fn alternatives(record: &Record) -> Vec<Vec<Act>> {
+fn alternatives(record: &group::Slice) -> Vec<Vec<Act>> {
     let mut out = Some(vec![record.acts.clone()]);
     for each in &record.unsure {
         out = out
@@ -172,7 +167,7 @@ fn key(actor: &str) -> Option<String> {
 }
 
 /// One of canon's filings, as Eudoxia reads one: its words, what it removes or replaces, and how canon decided it.
-fn filing(f: &group::Filed) -> Filing {
+fn filing(f: &reading::Filed) -> Filing {
     let (words, replaces) = match (&f.act.kind, &f.removes) {
         (_, Some(_)) => (None, Vec::new()),
         (ActKind::Assert { text, .. }, None) => (Some(text.clone()), Vec::new()),
@@ -241,7 +236,7 @@ fn accepts(all: &[Act]) -> Vec<Accepts> {
 }
 
 /// The record's evidence, as a set: every act's id, canon digest and signature, and whether the chains were whole.
-fn evidence(record: &Record) -> String {
+fn evidence(record: &group::Slice) -> String {
     let acts = record.members.iter().chain(&record.acts);
     let set: BTreeSet<_> = acts
         .map(|a| (a.id.to_string(), canon_core::sign::digest(a), a.sig.clone()))

@@ -1,0 +1,7 @@
+The original acceptance law of the canon profile, moved from Eudoxia
+(https://github.com/alexsbryan/eudoxia), fixtures/contract/tests/canon.rs.txt,
+at commit 5d0ee94, byte for byte. scripts/check_frozen.py holds tests/canon.rs
+to it, formatting and the profile's import path aside, as Eudoxia's
+scripts/check_contract.py did.
+
+dbc1680facbcf7de9510ce9fc2acd50df9dcd21ff4606b0b141d5937bd568e66  tests/canon.rs.txt

@@ -1,8 +1,8 @@
 //! A page's governance view is canon's own reading, and it cites the same decision the facts a use is judged on hold.
 use canon_core::{Act, ActKind};
 use canon_institution::group::Outcome;
-use eudoxia_community::group::{Limit, Setting, Standing, ThingId, Value};
-use octavia::{Governance, Record};
+use octavia::group::{Limit, Setting, Standing, ThingId, Value};
+use octavia::{Governance, group::Slice as Record};
 use serde_json::{Value as Json, json};
 
 fn act(v: Json, at: i64, by: &str) -> Act {
