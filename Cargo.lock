@@ -29,7 +29,7 @@ dependencies = [
 [[package]]
 name = "canon-core"
 version = "0.8.0"
-source = "git+https://github.com/alexsbryan/canon?rev=06d00442f7e410cb9fa27712fe78717f3b5d54e8#06d00442f7e410cb9fa27712fe78717f3b5d54e8"
+source = "git+https://github.com/alexsbryan/canon?rev=78ded060714dea982860fcfb13d7efcc3db2c6d0#78ded060714dea982860fcfb13d7efcc3db2c6d0"
 dependencies = [
  "ed25519-compact",
  "serde",
@@ -40,7 +40,7 @@ dependencies = [
 [[package]]
 name = "canon-institution"
 version = "0.8.0"
-source = "git+https://github.com/alexsbryan/canon?rev=06d00442f7e410cb9fa27712fe78717f3b5d54e8#06d00442f7e410cb9fa27712fe78717f3b5d54e8"
+source = "git+https://github.com/alexsbryan/canon?rev=78ded060714dea982860fcfb13d7efcc3db2c6d0#78ded060714dea982860fcfb13d7efcc3db2c6d0"
 dependencies = [
  "canon-core",
  "serde",
@@ -187,7 +187,7 @@ dependencies = [
 [[package]]
 name = "eudoxia"
 version = "0.1.0"
-source = "git+https://github.com/alexsbryan/eudoxia?branch=canon-proof#fdea90e50691035194b69c9dc1b841d60526da58"
+source = "git+https://github.com/alexsbryan/eudoxia?branch=canon-proof#57d27d6d1542f437452b4d94335d5a9327450b44"
 dependencies = [
  "ed25519-dalek",
  "serde",
@@ -198,7 +198,7 @@ dependencies = [
 [[package]]
 name = "eudoxia-community"
 version = "0.1.0"
-source = "git+https://github.com/alexsbryan/eudoxia?branch=canon-proof#fdea90e50691035194b69c9dc1b841d60526da58"
+source = "git+https://github.com/alexsbryan/eudoxia?branch=canon-proof#57d27d6d1542f437452b4d94335d5a9327450b44"
 dependencies = [
  "eudoxia",
  "serde",
@@ -258,6 +258,7 @@ dependencies = [
  "ed25519-dalek",
  "eudoxia",
  "eudoxia-community",
+ "serde",
  "serde_json",
  "sha2 0.10.9",
 ]
