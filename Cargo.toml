@@ -9,8 +9,8 @@ repository = "https://github.com/alexsbryan/octavia"
 readme = "README.md"
 
 [dependencies]
-canon-core = { git = "https://github.com/alexsbryan/canon", rev = "06d00442f7e410cb9fa27712fe78717f3b5d54e8" }
-canon-institution = { git = "https://github.com/alexsbryan/canon", rev = "06d00442f7e410cb9fa27712fe78717f3b5d54e8" }
+canon-core = { git = "https://github.com/alexsbryan/canon", rev = "78ded060714dea982860fcfb13d7efcc3db2c6d0" }
+canon-institution = { git = "https://github.com/alexsbryan/canon", rev = "78ded060714dea982860fcfb13d7efcc3db2c6d0" }
 eudoxia-community = { git = "https://github.com/alexsbryan/eudoxia", branch = "canon-proof", default-features = false }
 eudoxia = { git = "https://github.com/alexsbryan/eudoxia", branch = "canon-proof", default-features = false }
 serde = { version = "1", default-features = false, features = ["derive", "alloc"] }

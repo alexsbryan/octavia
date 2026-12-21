@@ -628,21 +628,6 @@ struct Fate {
     ended: Option<(i64, Why, Option<String>)>,
 }
 
-/// Whether `acts` are each well formed and one content per id: canon's own source check, or the record is unread.
-fn sound(acts: &[Act]) -> bool {
-    let mut seen = BTreeMap::new();
-    acts.iter().all(|a| {
-        let v = a.v <= canon_core::FORMAT_VERSION
-            && a.v >= a.kind.min_version()
-            && !((a.sig.is_some() || !a.refs.is_empty()) && a.v < canon_core::SIGNED_VERSION)
-            && Act::new(a.kind.clone(), a.ts_unix, a.actor.clone()).id == a.id;
-        let d = (canon_core::sign::digest(a), a.sig.clone());
-        v && seen
-            .insert(a.id.clone(), d.clone())
-            .is_none_or(|old| old == d)
-    })
-}
-
 fn reading(members: &[Act], acts: &[Act], at: i64) -> Reading {
     let slice = Slice {
         members: members.to_vec(),
@@ -657,7 +642,7 @@ fn reading(members: &[Act], acts: &[Act], at: i64) -> Reading {
             .iter()
             .map(|id| (id.to_string(), Took::Aside(Aside::Unverified))),
     );
-    let mut unread = !sound(&all);
+    let mut unread = !canon_core::Log::sound(&all);
     let held: Vec<&Act> = all
         .iter()
         .filter(|a| a.ts_unix <= at && !members.contains(a))

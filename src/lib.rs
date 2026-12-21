@@ -30,7 +30,7 @@ use eudoxia_community::group::{
     facts::Facts,
     filings::{self, Accepts, Away, Filing, Filings, Institution, Prior, Stands},
 };
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 
 /// The room every member holds: the group itself.
 const HOUSE: &str = "house";
@@ -49,7 +49,7 @@ pub fn facts(record: &group::Slice, at: i64) -> Facts {
             filings: read.filings.iter().map(filing).collect(),
             accepts: accepts(all),
             next: read.next,
-            unread: read.unread || !sound(all),
+            unread: read.unread || !canon_core::Log::sound(all),
         })
         .collect();
     let institution = Canon {
@@ -116,21 +116,6 @@ fn counted(members: &[Act], acts: &[Act]) -> Vec<Act> {
     all.into_iter()
         .filter(|a| !unverified.contains(&a.id))
         .collect()
-}
-
-/// Whether `acts` are each well formed and one content per id, canon's source check: if not, the record is unread.
-fn sound(acts: &[Act]) -> bool {
-    let mut seen = BTreeMap::new();
-    acts.iter().all(|a| {
-        let v = a.v <= canon_core::FORMAT_VERSION
-            && a.v >= a.kind.min_version()
-            && !((a.sig.is_some() || !a.refs.is_empty()) && a.v < canon_core::SIGNED_VERSION)
-            && Act::new(a.kind.clone(), a.ts_unix, a.actor.clone()).id == a.id;
-        let d = (canon_core::sign::digest(a), a.sig.clone());
-        v && seen
-            .insert(a.id.clone(), d.clone())
-            .is_none_or(|old| old == d)
-    })
 }
 
 /// What a setting's words declare to canon: the room they name, and the facts that change how canon files them. The
