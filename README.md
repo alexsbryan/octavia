@@ -118,6 +118,9 @@ nothing until it is agreed, so 240 °C passes. `cargo test` runs this example.
   approval, `Permit.by` names it by act, and the door's `door::Answer::Yes.by`
   names the same one: an approval held in every reading. Readings that
   disagree answer `Unknown`, never yes.
+- **A decision kept.** `group::replay::decide(By::Facts, …)` answers a door
+  and keeps the decision with each record's digest; `replay::replay` gives the
+  same verdict from those bytes alone, read the same way, or none at all.
 - **The governance view.** `Governance::of(&record, at).readings()` is canon's
   own reading of each alternative: every filing and how it stands (agreed,
   waiting on whom and until when, refused and by whom), the procedures in

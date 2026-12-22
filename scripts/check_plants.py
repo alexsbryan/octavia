@@ -514,6 +514,8 @@ cases = [
     ('group: the evidence leaves out what the reader withheld', 'src/group/fold.rs', '        (withheld, holds) => serde_json::to_vec(&(whole, withheld, holds)),',
      '        (_, _) => serde_json::to_vec(&whole),', 'group_commands', 'an_unreadable_rule_withholds_the_approvals_by_facts_as_by_the_fold'),
     # src/group/replay.rs
+    ('group: a decision read by facts replayed by the fold', 'src/group/replay.rs', '    let facts = facts(kept.by, &kept.read, bytes, kept.at)?;',
+     '    let facts = facts(By::Fold, &kept.read, bytes, kept.at)?;', 'group_sweep', 'a_kept_decision_replays_from_the_bytes_it_pins_and_from_nothing_else'),
     ('group: replay reads a record other than the head read', 'src/group/replay.rs', 'if pin(given) != r.sha256 {',
      'if false && pin(given) != r.sha256 {', 'group_sweep', 'a_kept_decision_replays_from_the_bytes_it_pins_and_from_nothing_else'),
     ('group: a kept command other than the one judged replays', 'src/group/replay.rs', 'if d.effect.fingerprint() != kept.decision.exercise_fingerprint {',

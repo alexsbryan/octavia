@@ -550,22 +550,31 @@ fn door_verdict(
         let read = (bytes.clone(), Learned::default(), Caution::Light);
         records.insert(write::GROUP.to_string(), read);
     }
-    let decided = replay::decide(
-        &write::given(&case.lent, ask, ids),
-        &records,
-        &write::sent(ask),
-        ask.at,
-    )
-    .unwrap();
+    let (lend, sent) = (write::given(&case.lent, ask, ids), write::sent(ask));
+    let decide = |by| replay::decide(by, &lend, &records, &sent, ask.at).unwrap();
+    let decided = decide(replay::By::Fold);
     let (kept, unbound) = (decided.kept, decided.walk.said);
     let answers = kept.answers.clone();
-    let back: replay::Kept = serde_json::from_slice(&serde_json::to_vec(&kept).unwrap()).unwrap();
-    let given = (records.into_iter()).map(|(g, (b, ..))| (g, b)).collect();
+    let back = |kept: &replay::Kept| -> replay::Kept {
+        serde_json::from_slice(&serde_json::to_vec(kept).unwrap()).unwrap()
+    };
+    let given = (records.iter())
+        .map(|(g, (b, ..))| (g.clone(), b.clone()))
+        .collect();
     let decided = kept.decision.decision;
     assert_eq!(
-        replay::replay(&back, &given),
+        replay::replay(&back(&kept), &given),
         Ok(decided),
         "{ask:?} replays as decided"
+    );
+    // The same door read by `octavia::facts`: the same verdict and answers, and it replays as decided, by facts.
+    let by_facts = decide(replay::By::Facts).kept;
+    assert_eq!(by_facts.decision.decision, decided, "{ask:?} by facts");
+    assert_eq!(by_facts.answers, answers, "{ask:?} answered by facts");
+    assert_eq!(
+        replay::replay(&back(&by_facts), &given),
+        Ok(decided),
+        "{ask:?} replays by facts as decided"
     );
     REPLAYED.with(|r| *r.borrow_mut().entry(format!("{decided:?}")).or_default() += 1);
     let unbound = (unbound.into_iter()).map(|u| (u.act, u.part)).collect();
@@ -1647,10 +1656,13 @@ fn a_kept_decision_replays_from_the_bytes_it_pins_and_from_nothing_else() {
         write::GROUP.to_string(),
         (bytes.clone(), Learned::default(), Caution::Light),
     )]);
-    let keep = |records: &BTreeMap<String, (Vec<u8>, Learned, Caution)>, who| {
+    let keep_by = |by, records: &BTreeMap<String, (Vec<u8>, Learned, Caution)>, who| {
         let lend = write::given(&lent, &ask(who), &ids);
-        let decided = replay::decide(&lend, records, &write::sent(&ask(who)), at).unwrap();
+        let decided = replay::decide(by, &lend, records, &write::sent(&ask(who)), at).unwrap();
         serde_json::to_value(&decided.kept).unwrap()
+    };
+    let keep = |records: &BTreeMap<String, (Vec<u8>, Learned, Caution)>, who| {
+        keep_by(replay::By::Fold, records, who)
     };
     let given = BTreeMap::from([(write::GROUP.to_string(), bytes.clone())]);
     let replay = |kept: &serde_json::Value, given: &BTreeMap<String, Vec<u8>>| {
@@ -1667,6 +1679,24 @@ fn a_kept_decision_replays_from_the_bytes_it_pins_and_from_nothing_else() {
         replay(&unheld, &BTreeMap::new()),
         Ok(k::Decision::Undetermined)
     );
+    // Read by `octavia::facts`, each replays as decided too; replayed by the other reading, its evidence is another
+    // context, never another verdict.
+    let facts_permit = keep_by(replay::By::Facts, &held, "bo");
+    let facts_refusal = keep_by(replay::By::Facts, &held, "cy");
+    assert_eq!(replay(&facts_permit, &given), Ok(k::Decision::Permitted));
+    assert_eq!(replay(&facts_refusal, &given), Ok(k::Decision::Refused));
+    let changed = Err(replay::Unreplayed::Kernel(k::ReplayError::ContextChanged));
+    for (kept, by, other) in [(&permit, "fold", "facts"), (&facts_permit, "facts", "fold")] {
+        let text = kept.to_string();
+        let (by, other) = (format!(r#""by":"{by}""#), format!(r#""by":"{other}""#));
+        assert_eq!(text.matches(&by).count(), 1);
+        let read_otherwise = serde_json::from_str(&text.replace(&by, &other)).unwrap();
+        assert_eq!(replay(&read_otherwise, &given), changed);
+    }
+    // A kept decision that says neither is no kept decision.
+    let mut unsaid = permit.clone();
+    unsaid.as_object_mut().unwrap().remove("by");
+    assert!(serde_json::from_value::<replay::Kept>(unsaid).is_err());
     // A refusal rewritten as a permit: the kernel's judgment of the same inputs differs.
     let text = refusal.to_string();
     assert_eq!(text.matches("\"decision\":\"Refused\"").count(), 1);
@@ -1711,7 +1741,6 @@ fn a_kept_decision_replays_from_the_bytes_it_pins_and_from_nothing_else() {
     assert!(serde_json::from_value::<replay::Kept>(headless).is_err());
     let mut unread = permit.clone();
     unread["read"] = serde_json::json!({});
-    let changed = Err(replay::Unreplayed::Kernel(k::ReplayError::ContextChanged));
     assert_eq!(replay(&unread, &given), changed);
     // One byte of the offer changed, its thing's id, which no ceiling reads: another context.
     let text = permit.to_string();

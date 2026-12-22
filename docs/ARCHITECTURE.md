@@ -149,6 +149,13 @@ Eudoxia's: its rules are described in Eudoxia's docs/ARCHITECTURE.md, and the
 suites here (`tests/access.rs`, `tests/group_rbac.rs` and the rest) witness
 them on folded records. `group_json` is them over JSON.
 
+`replay::decide` keeps a door decision: each record by the SHA-256 of its
+bytes, the reader's memory and caution, and `By` which path read it into
+facts, the fold or `octavia::facts`. `replay::replay` reads the same bytes the
+same way and must reach the kernel's judgment kept; other bytes, or the other
+path (whose evidence differs), give no verdict. Both paths decide every
+generated history's door alike and replay it (`tests/group_sweep.rs`).
+
 Beside the plain model, the sweep reads each room of every generated record and
 playground story with canon-institution's `interpret`, from the starting
 agreement its `adopted` builds, over the record less what the fold set aside,

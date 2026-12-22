@@ -4,11 +4,12 @@
 //! the digest of the exact record bytes the door folded, with the reader's memory and caution it folded them under, and
 //! each group's answer, so why a group refused replays too).
 //! [`replay`] needs only a [`Kept`] and the record bytes it pins, so a refusal and an undetermined answer replay as a
-//! permit does, and a record appended to since gives no verdict at all, never another one.
+//! permit does, and a record appended to since gives no verdict at all, never another one. A decision is read [`By`]
+//! the fold or by [`crate::facts`], and replays only as it was read.
 use super::{
-    Caution, GroupState, Learned, Record,
+    Caution, Facts, Learned, Record,
     door::{self, Answer, Lend, Sent, Unbuilt, Walk},
-    fold,
+    facts_of, fold,
 };
 use alloc::{collections::BTreeMap, string::String, vec::Vec};
 use eudoxia as k;
@@ -25,10 +26,22 @@ pub struct Read {
     pub caution: Caution,
 }
 
+/// How a door decision read each group's record into facts: [`facts_of`] the [`fold`], or [`crate::facts`] over the
+/// slice [`read`](super::read) gives. Both give the same facts but the evidence, which the kernel holds, so a decision
+/// replays only by the one it was read by.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum By {
+    Fold,
+    Facts,
+}
+
 /// One door decision as kept: its inputs and the kernel's record of it. Evidence of a past judgment, never a permit.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Kept {
+    /// How each group's record was read.
+    pub by: By,
     pub lend: Lend,
     pub sent: Sent,
     pub at: i64,
@@ -66,12 +79,13 @@ pub fn pin(bytes: &[u8]) -> String {
         .collect()
 }
 
-/// Each group's state from `bytes` as `read` pins them, folded at `at`.
-fn states(
+/// Each group's facts from `bytes` as `read` pins them, read `by` the fold or by [`crate::facts`] at `at`.
+fn facts(
+    by: By,
     read: &BTreeMap<String, Read>,
     bytes: &BTreeMap<String, Vec<u8>>,
     at: i64,
-) -> Result<BTreeMap<String, GroupState>, Unreplayed> {
+) -> Result<BTreeMap<String, Facts>, Unreplayed> {
     let mut out = BTreeMap::new();
     for (group, r) in read {
         let given = bytes
@@ -83,14 +97,19 @@ fn states(
         }
         let record: Record =
             serde_json::from_slice(given).map_err(|_| Unreplayed::Unreadable(group.clone()))?;
-        out.insert(group.clone(), fold(&record, at, &r.learned, r.caution).0);
+        let facts = match by {
+            By::Fold => facts_of(&fold(&record, at, &r.learned, r.caution).0),
+            By::Facts => crate::facts(&super::read(&record, &r.learned, r.caution).0.slice, at),
+        };
+        out.insert(group.clone(), facts);
     }
     Ok(out)
 }
 
-/// The door's decision for `sent` on `lend` at `at`, each group's record by its exact bytes, folded under its reader's
-/// memory and caution, kept whole: the one path, [`door::door`] judged by the kernel.
+/// The door's decision for `sent` on `lend` at `at`, each group's record by its exact bytes, read `by` the fold or by
+/// [`crate::facts`] under its reader's memory and caution, kept whole: [`door::door_facts`] judged by the kernel.
 pub fn decide(
+    by: By,
     lend: &Lend,
     records: &BTreeMap<String, (Vec<u8>, Learned, Caution)>,
     sent: &Sent,
@@ -109,9 +128,11 @@ pub fn decide(
     let bytes = (records.iter())
         .map(|(g, (b, ..))| (g.clone(), b.clone()))
         .collect();
-    let d = door::door(lend, &states(&read, &bytes, at)?, sent, at).map_err(Unreplayed::Unbuilt)?;
+    let facts = facts(by, &read, &bytes, at)?;
+    let d = door::door_facts(lend, &facts, sent, at).map_err(Unreplayed::Unbuilt)?;
     let decision = k::inspect(&d.basis, &d.effect, &k::Evidence::default());
     let kept = Kept {
+        by,
         lend: lend.clone(),
         sent: sent.clone(),
         at,
@@ -123,10 +144,11 @@ pub fn decide(
 }
 
 /// `kept`'s verdict recomputed from it and the record bytes it pins, by group: the kernel's own replay of the same
-/// Basis and effect, which must give the judgment kept, whatever it was.
+/// Basis and effect, which must give the judgment kept, whatever it was, read by what it was read by.
 pub fn replay(kept: &Kept, bytes: &BTreeMap<String, Vec<u8>>) -> Result<k::Decision, Unreplayed> {
-    let states = states(&kept.read, bytes, kept.at)?;
-    let d = door::door(&kept.lend, &states, &kept.sent, kept.at).map_err(Unreplayed::Unbuilt)?;
+    let facts = facts(kept.by, &kept.read, bytes, kept.at)?;
+    let d =
+        door::door_facts(&kept.lend, &facts, &kept.sent, kept.at).map_err(Unreplayed::Unbuilt)?;
     // The command kept is the one judged: an exercise recorded for another command is another context.
     if d.effect.fingerprint() != kept.decision.exercise_fingerprint {
         return Err(Unreplayed::Kernel(k::ReplayError::ContextChanged));
