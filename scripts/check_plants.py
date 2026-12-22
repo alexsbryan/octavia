@@ -3,10 +3,16 @@
 see that test fail on behaviour, never on a compile error. A site written `eudoxia:<path>` is in Eudoxia's sources, the
 ones cargo resolved for this crate, whose walk this crate's suites witness.
 
+By default it runs the plants a change can reach: those sited in a file changed since origin/main (committed, staged,
+unstaged or untracked), those new or changed in this list, and the Eudoxia-sited ones when Cargo.lock's Eudoxia source
+moved. A site or base it cannot resolve runs. `--all` runs every plant; `--list` names the selection and runs none; any
+other argument runs only the plants whose label holds it.
+
 Ported from Eudoxia's scripts/check_extensions.py at 5d0ee94: the plants sited in what moved here, or witnessed by a
 suite that moved here, with their sites as they now are.
 """
 from pathlib import Path
+import ast
 import json
 import os
 import shutil
@@ -529,10 +535,72 @@ cases = [
 ]
 
 
-# While editing, a label fragment runs only the plants it names; the gate runs them all.
-if sys.argv[1:]:
-    cases = [c for c in cases if sys.argv[1] in c[0]]
-    assert cases, "no plant named so"
+
+
+def git(*args):
+    """A git command's output, or None where git can't say (no origin/main, no such file at the base)."""
+    run = subprocess.run(["git", *args], cwd=root, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    return run.stdout.decode() if run.returncode == 0 else None
+
+
+def eudoxia_sources(lock):
+    """Each Eudoxia package's source line in a Cargo.lock: the rev its plants were witnessed against."""
+    blocks = lock.split("[[package]]")
+    return sorted(l for b in blocks if 'name = "eudoxia' in b for l in b.splitlines() if l.startswith("source = "))
+
+
+def reached():
+    """Each plant a change since origin/main can reach, with why; every plant where the base can't be read."""
+    base = git("merge-base", "origin/main", "HEAD")
+    if base is None:
+        return [(c, "origin/main unknown, so every plant") for c in cases]
+    base = base.strip()
+    changed = set()
+    for listing in [git("diff", "--name-only", base, "HEAD"), git("diff", "--name-only", "HEAD"),
+                    git("ls-files", "--others", "--exclude-standard")]:
+        if listing is None:
+            return [(c, "git could not list the changes, so every plant") for c in cases]
+        changed.update(listing.split())
+    was = git("show", f"{base}:scripts/check_plants.py")
+    try:
+        tree = ast.parse(was or "")
+        known = next(ast.literal_eval(n.value) for n in tree.body if isinstance(n, ast.Assign)
+                     and getattr(n.targets[0], "id", "") == "cases")
+    except (SyntaxError, ValueError, StopIteration):
+        known = []
+    lock = git("show", f"{base}:Cargo.lock")
+    moved = lock is None or eudoxia_sources(lock) != eudoxia_sources((root / "Cargo.lock").read_text())
+    picked = []
+    for case in cases:
+        site = case[1]
+        if case not in known:
+            picked.append((case, "new or changed plant"))
+        elif site.startswith("eudoxia:"):
+            if moved:
+                picked.append((case, "Cargo.lock's Eudoxia source differs from origin/main's"))
+        elif not (root / site).is_file():
+            picked.append((case, f"site {site} not found"))
+        elif site in changed:
+            picked.append((case, f"{site} changed"))
+    return picked
+
+
+args = sys.argv[1:]
+if "--all" in args:
+    picked = [(c, "--all") for c in cases]
+elif [a for a in args if a != "--list"]:
+    fragment = next(a for a in args if a != "--list")
+    picked = [(c, f"label holds {fragment!r}") for c in cases if fragment in c[0]]
+    assert picked, "no plant named so"
+else:
+    picked = reached()
+for case, why in picked:
+    print(f"plant to run: {case[0]} ({why})", flush=True)
+if not picked:
+    print(f"0 plants touched since origin/main; --all runs all {len(cases)}", flush=True)
+if not picked or "--list" in args:
+    sys.exit(0)
+cases = [case for case, _ in picked]
 
 
 def eudoxia_tree():

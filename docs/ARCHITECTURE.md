@@ -160,6 +160,12 @@ The frozen vectors moved here from Eudoxia with the code, and
 may run no WebAssembly: `wasm/build.sh` writes the wasm and its plain
 JavaScript, and holds each to the frozen group vectors.
 `scripts/check_plants.py` plants a fault in each guarded line, here or in the
-Eudoxia sources cargo resolved, and expects the named test to catch it. The
+Eudoxia sources cargo resolved, and expects the named test to catch it. By
+default it runs only the plants a change can reach: those sited in a file
+changed since origin/main (committed, staged or not, untracked), those new or
+changed in its list, and the Eudoxia-sited ones when Cargo.lock's Eudoxia
+source differs from origin/main's. A site or base it cannot resolve runs. It
+prints each plant it runs and why, or "0 plants touched". `--all` runs all of
+them, at a release; `--list` prints the selection and runs none. The
 README's example is a doctest (`src/lib.rs`, `Readme`), so `cargo test` fails
 when it no longer compiles or no longer answers yes.

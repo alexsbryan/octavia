@@ -140,8 +140,10 @@ with no server to ask.
 
 - `cargo test` runs the suites and the example above.
 - `python3 scripts/check_frozen.py` checks the frozen test vectors byte for byte.
-- `python3 scripts/check_plants.py` plants a fault in each guarded line and
-  expects its named test to catch it.
+- `python3 scripts/check_plants.py` plants a fault in each guarded line your
+  change can reach (its file changed since origin/main, or Eudoxia's rev in
+  Cargo.lock moved) and expects its named test to catch it; `--all` plants
+  every one, for a release.
 
 `python3 scripts/check.py` runs all three with rustfmt and clippy.
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) says how a record becomes facts.
