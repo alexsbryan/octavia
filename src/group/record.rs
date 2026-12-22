@@ -383,6 +383,13 @@ pub(crate) fn rules(e: &Entry, app: &str) -> bool {
     (e.payload.as_ref()).is_some_and(|p| p.get("app").and_then(Value::as_str) == Some(app))
 }
 
+/// Whether `e`'s payload is of an act's kind: the carrier's own, its app's part first (`<part>/act`); a page reads its
+/// app's own, `act`.
+fn act_kind(e: &Entry) -> bool {
+    let kind = e.payload.as_ref().and_then(|p| p.get("kind")?.as_str());
+    kind.is_some_and(|k| k == "act" || k.ends_with("/act"))
+}
+
 /// A House rules entry as canon's act by its writer, unsigned as its carrier vouches; or why it is not counted, none
 /// for an entry that isn't House rules'.
 fn counted(
@@ -392,9 +399,7 @@ fn counted(
     (app, room): (&str, &Scope),
 ) -> Result<Kept, Option<Uncounted>> {
     let payload = e.payload.as_ref().filter(|_| rules(e, app)).ok_or(None)?;
-    // The carrier's own kind, its app's part first (`<part>/act`); a page reads its app's own, `act`.
-    let kind = payload.get("kind").and_then(Value::as_str);
-    if !kind.is_some_and(|k| k == "act" || k.ends_with("/act")) {
+    if !act_kind(e) {
         return Err(Some(Uncounted::Unreadable));
     }
     if e.ts_unix <= FOUNDED_AT {
@@ -937,14 +942,10 @@ fn withheld(record: &Record, read: &[EntryRead]) -> Vec<String> {
         return Vec::new();
     }
     let entry = |id: &str| record.entries.iter().find(|e| e.id == id);
-    let act = |e: &Entry| {
-        let kind = e.payload.as_ref().and_then(|p| p.get("kind")?.as_str());
-        kind.is_some_and(|k| k == "act" || k.ends_with("/act"))
-    };
     let unreadable = |r: &&EntryRead| match &r.reading {
         Reading::Uncounted {
             why: Uncounted::Unreadable,
-        } => entry(&r.id).is_some_and(act),
+        } => entry(&r.id).is_some_and(act_kind),
         _ => false,
     };
     read.iter()
