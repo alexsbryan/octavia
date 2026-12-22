@@ -20,7 +20,8 @@ use serde::{Deserialize, Serialize};
 mod fold;
 mod record;
 pub mod replay;
-pub use fold::{Caution, Folded, Learned, advance, fold, fold_kept, fold_slice, handed};
+pub(crate) use fold::evidence;
+pub use fold::{Caution, Folded, Learned, advance, fold, fold_kept, fold_slice, handed, read};
 pub use record::*;
 
 /// A group's record read at one moment: everything [`check`] and a page need, and nothing about any one request.

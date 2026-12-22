@@ -4,8 +4,7 @@
 use super::{
     ACCEPTS, Adopts, Answer, Aside, Change, Entry, EntryRead, Gap, GroupState, Held, Needs,
     NoEffect, Nos, Procedure, Proposal, Reading as Read, Reason, Record, RecordGap, Refusal,
-    RoomChange, Setting, Slice, Standing, State, Stops, Turned, Uncounted, Unknown, Value, View,
-    Whose, Why, read_entries,
+    RoomChange, Setting, Slice, Standing, State, Stops, Turned, Unknown, Value, View, Whose, Why,
 };
 use alloc::{
     boxed::Box,
@@ -278,14 +277,20 @@ pub fn fold(
     (state, next)
 }
 
-/// [`fold`], and what it read kept, for [`advance`] to go on from.
-pub fn fold_kept(
+/// What [`fold`] reads of `record` on what was `learned`, under `caution`, and what to learn next: the slice canon
+/// reads, with what a part missing and an entry this build can't read hold back.
+pub fn read(record: &Record, learned: &Learned, caution: Caution) -> (super::Read, Learned) {
+    let (_, read, next, _) = prepared(record, learned, caution);
+    (read, next)
+}
+
+/// `record` as [`fold`] reads it on what was `learned`: with each line of a fork seen put back and a hole for each
+/// newest entry lost, read; what to learn next; and whether it was read as held, no line put back.
+fn prepared(
     record: &Record,
-    at: i64,
     learned: &Learned,
     caution: Caution,
-) -> (GroupState, Learned, Folded) {
-    let (spans, held) = (record.spans.clone(), record.gaps.clone());
+) -> (Record, super::Read, Learned, bool) {
     let mut next = learned.clone();
     // A line of a fork seen and gone, read as seen, in admission's order: a copy dropping one branch is the fork.
     let mut entries = record.entries.clone();
@@ -307,31 +312,23 @@ pub fn fold_kept(
         entries,
     };
     let room = Scope::new(MEMBERS).expect("a scope");
-    let read = read_entries(&record, &room);
-    let rules = |e: &&Entry| {
-        (e.payload.as_ref()).and_then(|p| p.get("app")?.as_str()) == Some(record.app.as_str())
-    };
+    let read = super::record::read_held(&record, &room, &next.writers, caution);
     next.writers
-        .extend(record.entries.iter().filter(rules).map(|e| e.actor.clone()));
+        .extend(super::record::writers(&record).cloned());
+    (record, read, next, whole)
+}
+
+/// [`fold`], and what it read kept, for [`advance`] to go on from.
+pub fn fold_kept(
+    record: &Record,
+    at: i64,
+    learned: &Learned,
+    caution: Caution,
+) -> (GroupState, Learned, Folded) {
+    let (spans, held) = (record.spans.clone(), record.gaps.clone());
+    let (record, read, next, whole) = prepared(record, learned, caution);
     let (mut state, readings) = fold_read(&read.slice, at);
     state.entries = taken(&read.entries, &readings);
-    if let Some(reason) = withheld(&record, &read) {
-        state.unknown.push(Unknown {
-            thing: None,
-            reason,
-            commands: true,
-        });
-    }
-    let wrote =
-        !read.slice.acts.is_empty() || read.between.iter().any(|a| next.writers.contains(a));
-    let holds = !read.slice.complete && (caution == Caution::Strict || wrote);
-    if holds && !state.unknown.iter().any(|u| u.reason == Reason::Incomplete) {
-        state.unknown.push(Unknown {
-            thing: None,
-            reason: Reason::Incomplete,
-            commands: false,
-        });
-    }
     // Every entry whole, not only its id: the same id saying something else is other evidence.
     let actor = |g: &RecordGap| match g {
         RecordGap::SequenceHole { actor, .. }
@@ -388,34 +385,6 @@ pub fn fold_kept(
         seen,
     };
     (state, next, folded)
-}
-
-/// Why the group's command approvals can't be read, as svrngs's reader withholds them: an act of its rules this build
-/// can't read, which could be any answer. None where no act's words are an approval's.
-fn withheld(record: &Record, read: &super::Read) -> Option<Reason> {
-    let approves = |e: &&Entry| {
-        let text = e
-            .payload
-            .as_ref()
-            .and_then(|p| p.get("act")?.get("text")?.as_str());
-        super::rules(e, &record.app) && text.is_some_and(|t| super::Command::read(t).is_some())
-    };
-    record.entries.iter().find(approves)?;
-    let entry = |id: &str| record.entries.iter().find(|e| e.id == id);
-    let act = |e: &Entry| {
-        let kind = e.payload.as_ref().and_then(|p| p.get("kind")?.as_str());
-        kind.is_some_and(|k| k == "act" || k.ends_with("/act"))
-    };
-    let unreadable = |r: &&super::EntryRead| match &r.reading {
-        Read::Uncounted {
-            why: Uncounted::Unreadable,
-        } => entry(&r.id).is_some_and(act),
-        _ => false,
-    };
-    read.entries
-        .iter()
-        .find(unreadable)
-        .map(|_| Reason::Unreadable)
 }
 
 /// The state of a record already read as canon's acts: one reading per way its unsure entries read.
@@ -500,6 +469,7 @@ fn fold_read(slice: &Slice, at: i64) -> (GroupState, Vec<Reading>) {
             commands: false,
         });
     }
+    slice.withholds(&mut unknown);
     let first = read.first();
     let alike =
         |f: fn(&Reading) -> &Procedures| first.filter(|x| read.iter().all(|r| f(r) == f(x))).map(f);
@@ -634,6 +604,8 @@ fn reading(members: &[Act], acts: &[Act], at: i64) -> Reading {
         acts: acts.to_vec(),
         complete: true,
         unsure: Vec::new(),
+        withheld: Vec::new(),
+        holds: false,
     };
     let mut took: BTreeMap<String, Took> = BTreeMap::new();
     let (all, unverified) = counted(&slice);
@@ -2120,7 +2092,7 @@ fn key(actor: &str) -> Option<String> {
 }
 
 /// The record's evidence, as a set: every act's id, canon digest and signature, and whether the chains were whole.
-fn evidence(slice: &Slice) -> String {
+pub(crate) fn evidence(slice: &Slice) -> String {
     let acts = slice.members.iter().chain(&slice.acts);
     let set: BTreeSet<_> = acts
         .map(|a| (a.id.to_string(), canon_core::sign::digest(a), a.sig.clone()))

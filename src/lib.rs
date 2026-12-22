@@ -66,7 +66,7 @@ pub fn facts(record: &group::Slice, at: i64) -> Facts {
         acts: view.each.into_iter().flatten().collect(),
     };
     let whole = record.complete || record.acts.is_empty();
-    filings::facts(&readings, at, evidence(record), whole, &institution)
+    filings::facts(&readings, at, group::evidence(record), whole, &institution)
 }
 
 /// What a group decided and how, at one moment, each way its record can be read: what a page explains (who was asked,
@@ -228,20 +228,6 @@ fn accepts(all: &[Act]) -> Vec<Accepts> {
             })
         })
         .collect()
-}
-
-/// The record's evidence, as a set: every act's id, canon digest and signature, and whether the chains were whole.
-fn evidence(record: &group::Slice) -> String {
-    let acts = record.members.iter().chain(&record.acts);
-    let set: BTreeSet<_> = acts
-        .map(|a| (a.id.to_string(), canon_core::sign::digest(a), a.sig.clone()))
-        .collect();
-    let digests = |acts: &Vec<Act>| -> BTreeSet<String> {
-        acts.iter().map(canon_core::sign::digest).collect()
-    };
-    let unsure: BTreeSet<_> = record.unsure.iter().map(digests).collect();
-    let bytes = serde_json::to_vec(&(set, record.complete, unsure)).expect("strings serialize");
-    canon_core::id::digest_hex(&bytes)
 }
 
 /// canon, asked what only it says: which room is inside which, and what a ladder counts.

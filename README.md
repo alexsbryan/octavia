@@ -75,6 +75,8 @@ let record = Slice {
     acts: vec![act(majority, 1000, "human:kim"), job.clone(), yes(&job, 1150), seat.clone(), yes(&seat, 1250), cap],
     complete: true,
     unsure: vec![],
+    withheld: vec![],
+    holds: false,
 };
 
 // What the record decided, now. May Kim set the printer to 240 °C, where its owner allows up to 260?

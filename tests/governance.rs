@@ -39,6 +39,8 @@ fn record(answers: Vec<Act>) -> (Record, String) {
         acts,
         complete: true,
         unsure: vec![],
+        withheld: vec![],
+        holds: false,
     };
     (record, id)
 }

@@ -126,6 +126,8 @@ fn mapped(ua: u32, pa: u32) -> (Slice, i64) {
             acts: h.acts,
             complete: true,
             unsure: Vec::new(),
+            withheld: vec![],
+            holds: false,
         },
         at,
     )

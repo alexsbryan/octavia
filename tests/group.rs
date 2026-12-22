@@ -84,6 +84,8 @@ impl Group {
                 acts: self.acts.clone(),
                 complete: true,
                 unsure: vec![],
+                withheld: vec![],
+                holds: false,
             },
             at,
         )
@@ -775,6 +777,8 @@ fn only_who_belongs_puts_a_proposal() {
             acts: g.acts.clone(),
             complete: true,
             unsure: vec![],
+            withheld: vec![],
+            holds: false,
         },
         3000 + 2 * DAY,
     );
@@ -1197,6 +1201,8 @@ fn a_second_vote_after_turnover_asks_the_house_it_opened_to() {
             acts: v.g.acts.clone(),
             complete: true,
             unsure: vec![],
+            withheld: vec![],
+            holds: false,
         }
     };
     // Carried once by Mira and Kim at 1200; until someone new holds the house, it waits on nobody.
@@ -1479,6 +1485,8 @@ fn an_answer_the_readings_tell_apart_leaves_a_proposal_as_all_of_them_hold_it() 
         acts: g.acts.clone(),
         complete: true,
         unsure: vec![vec![yes(1200), yes(1201)]],
+        withheld: vec![],
+        holds: false,
     };
     let state = group::fold_slice(&slice, 1400);
     let p = state.proposals.iter().find(|p| p.act == id).unwrap();
@@ -1528,7 +1536,8 @@ fn every_group_vector_answers_as_frozen() {
 
 /// record.json: a group's raw record read as svrngs's door read it (each case a record svrngs's own tests handed its
 /// door, crates/svrngs-node/src/door/house*_tests.rs @052c72d04): what fold reads, whose record it waits on, and each
-/// entry as read. Each part named in `door` is what the door itself made of it.
+/// entry as read. Each part named in `door` is what the door itself made of it. What the slice withholds and whether a
+/// part missing holds the house came after it was frozen: the fold's own, checked by the facts-and-fold parity tests.
 #[test]
 fn a_groups_record_reads_as_svrngs_read_it() {
     let cases = vectors("record.json");
@@ -1537,7 +1546,11 @@ fn a_groups_record_reads_as_svrngs_read_it() {
     for case in cases {
         let record: Record = serde_json::from_value(case["input"]["record"].clone()).unwrap();
         let room = canon_core::Scope::new(case["input"]["room"].as_str().unwrap()).unwrap();
-        let read = serde_json::to_value(group::read_entries(&record, &room)).unwrap();
+        let mut read = serde_json::to_value(group::read_entries(&record, &room)).unwrap();
+        let slice = read["slice"].as_object_mut().unwrap();
+        for later in ["withheld", "holds"] {
+            slice.remove(later);
+        }
         for part in case["door"].as_array().unwrap() {
             let part = part.as_str().unwrap();
             assert_eq!(
@@ -1902,6 +1915,8 @@ fn a_seat_is_read_again_the_second_its_members_place_ends() {
             acts: g.acts.clone(),
             complete: true,
             unsure: vec![],
+            withheld: vec![],
+            holds: false,
         };
         group::fold_slice(&slice, at)
     };

@@ -867,8 +867,27 @@ fn writer(actor: &str, (ops, spans): (&[Entry], &[Span])) -> String {
 }
 
 /// What `fold` reads of a group's house kept in `room`, whose record it waits on, whose chain has a gap between
-/// verified entries, unlike a tail not seen yet, and each entry as read.
+/// verified entries, unlike a tail not seen yet, and each entry as read; read by a reader with no memory, under light
+/// caution.
 pub fn read_entries(record: &Record, room: &Scope) -> Read {
+    read_held(record, room, &BTreeSet::new(), super::Caution::Light)
+}
+
+/// Each writer of `record`'s House rules, by the key that signed.
+pub(crate) fn writers(record: &Record) -> impl Iterator<Item = &String> {
+    (record.entries.iter())
+        .filter(|e| rules(e, &record.app))
+        .map(|e| &e.actor)
+}
+
+/// [`read_entries`], by a reader who knows `wrote` wrote the rules before, under `caution`: what a part known missing
+/// holds back is decided here, with what a rules entry this build can't read withholds.
+pub(crate) fn read_held(
+    record: &Record,
+    room: &Scope,
+    wrote: &BTreeSet<String>,
+    caution: super::Caution,
+) -> Read {
     let (members, acts, unsure, forked, entries) = acts(record, room);
     let between: Vec<String> = (record.gaps.iter())
         .filter_map(|g| match g {
@@ -883,11 +902,18 @@ pub fn read_entries(record: &Record, room: &Scope) -> Read {
         (None, Some(name)) => Whose::Forked(name),
         (None, None) => Whose::Nobody,
     };
+    let complete = between.is_empty();
+    let mut wrote = wrote.clone();
+    wrote.extend(writers(record).cloned());
+    let wrote = !acts.is_empty() || between.iter().any(|a| wrote.contains(a));
+    let holds = !complete && (caution == super::Caution::Strict || wrote);
     let slice = Slice {
         members,
         acts,
-        complete: between.is_empty(),
+        complete,
         unsure,
+        withheld: withheld(record, &entries),
+        holds,
     };
     Read {
         slice,
@@ -895,6 +921,36 @@ pub fn read_entries(record: &Record, room: &Scope) -> Read {
         between,
         entries,
     }
+}
+
+/// Each act of `record`'s rules this build can't read, by entry id, where its rules hold a command approval, as
+/// svrngs's reader withholds them: one could be any answer. None where no act's words are an approval's.
+fn withheld(record: &Record, read: &[EntryRead]) -> Vec<String> {
+    let approves = |e: &&Entry| {
+        let text = e
+            .payload
+            .as_ref()
+            .and_then(|p| p.get("act")?.get("text")?.as_str());
+        rules(e, &record.app) && text.is_some_and(|t| super::Command::read(t).is_some())
+    };
+    if !record.entries.iter().any(|e| approves(&e)) {
+        return Vec::new();
+    }
+    let entry = |id: &str| record.entries.iter().find(|e| e.id == id);
+    let act = |e: &Entry| {
+        let kind = e.payload.as_ref().and_then(|p| p.get("kind")?.as_str());
+        kind.is_some_and(|k| k == "act" || k.ends_with("/act"))
+    };
+    let unreadable = |r: &&EntryRead| match &r.reading {
+        Reading::Uncounted {
+            why: Uncounted::Unreadable,
+        } => entry(&r.id).is_some_and(act),
+        _ => false,
+    };
+    read.iter()
+        .filter(unreadable)
+        .map(|r| r.id.clone())
+        .collect()
 }
 
 /// What a carrier verified of one house: who belongs, as it states it, what people wrote in House rules, and
@@ -910,4 +966,34 @@ pub struct Slice {
     /// is answered, any other waits as [`super::Reason::Unsure`]. None is dropped or picked by when it arrived.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub unsure: Vec<Vec<Act>>,
+    /// Each entry of the group's rules that is an act this build can't read, by id, where the rules hold a command
+    /// approval: the group's approvals are unknown while any is, since it could be any answer to them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub withheld: Vec<String>,
+    /// Where `complete` is false: whether the part missing holds the house though no act here is counted, because
+    /// its writer wrote the group's rules or the reader is strict. With acts counted it holds the house regardless.
+    #[serde(default, skip_serializing_if = "core::ops::Not::not")]
+    pub holds: bool,
+}
+
+impl Slice {
+    /// What the reader knows beyond the acts, added to `unknown` after what the acts leave unknown: the approvals an
+    /// unreadable entry withholds, and the house a part missing holds where no act already said so.
+    pub(crate) fn withholds(&self, unknown: &mut Vec<super::Unknown>) {
+        if !self.withheld.is_empty() {
+            unknown.push(super::Unknown {
+                thing: None,
+                reason: super::Reason::Unreadable,
+                commands: true,
+            });
+        }
+        let incomplete = |u: &super::Unknown| u.reason == super::Reason::Incomplete;
+        if !self.complete && self.holds && !unknown.iter().any(incomplete) {
+            unknown.push(super::Unknown {
+                thing: None,
+                reason: super::Reason::Incomplete,
+                commands: false,
+            });
+        }
+    }
 }

@@ -204,6 +204,8 @@ fn a_holder_who_leaves_the_house_is_said_to_hold_the_room_no_more() {
         acts: h.acts.clone(),
         complete: true,
         unsure: vec![],
+        withheld: vec![],
+        holds: false,
     };
     let s = group::fold_slice(&slice, 5000);
     let change = |act: String, change, from| RoomChange {

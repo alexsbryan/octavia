@@ -29,8 +29,11 @@ svrngs hands an app, who stood when as spans, and the gaps a carrier knows) once
 at a clock, with what the reader `Learned` before (each writer's newest entry,
 who wrote rules, each fork seen with its lines whole, so a copy dropping one
 branch is read with it put back and the fork told again), into a `GroupState`
-and what to learn next; `walk` answers a request for every authority a lend
-needs; `check` answers one `Use` by the same walk; `layers` says the owner's
+and what to learn next; `read` is its first step, the `Slice` canon reads
+with what the reader knows beyond its acts: each rules entry this build can't
+read where the rules hold a command approval (`withheld`), and whether a part
+known missing holds the house with no act counted (`holds`); `walk` answers a
+request for every authority a lend needs; `check` answers one `Use` by the same walk; `layers` says the owner's
 layer and the group's for a thing.
 `fold_kept` folds and keeps what it read (`Folded`); `advance` reads a record
 on from it where only entries of other apps were appended since (none

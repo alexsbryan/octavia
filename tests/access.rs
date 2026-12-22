@@ -339,6 +339,8 @@ impl Leaving {
                 acts: self.acts.clone(),
                 complete: true,
                 unsure: vec![],
+                withheld: vec![],
+                holds: false,
             },
             at,
         )
@@ -1530,6 +1532,8 @@ fn two_different_appointments_for_the_same_person() {
             acts: h.acts.clone(),
             complete: true,
             unsure: vec![alts],
+            withheld: vec![],
+            holds: false,
         };
         group::fold_slice(&slice, 2000)
     };

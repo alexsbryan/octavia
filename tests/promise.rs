@@ -165,6 +165,8 @@ fn read_as(takes: Takes, acts: Vec<Act>, either: Vec<Act>) -> Facts {
         acts: all,
         complete: true,
         unsure: vec![either],
+        withheld: vec![],
+        holds: false,
     };
     octavia::facts(&record, AT)
 }
@@ -282,6 +284,8 @@ fn two_approvals(
         acts: h.acts.clone(),
         complete: true,
         unsure: vec![vec![either.0, either.1]],
+        withheld: vec![],
+        holds: false,
     };
     (octavia::facts(&record, AT), j, k)
 }

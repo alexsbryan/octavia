@@ -112,6 +112,8 @@ impl House {
                 acts: self.acts.clone(),
                 complete: true,
                 unsure: vec![],
+                withheld: vec![],
+                holds: false,
             },
             at,
         )
