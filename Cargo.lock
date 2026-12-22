@@ -187,7 +187,7 @@ dependencies = [
 [[package]]
 name = "eudoxia"
 version = "0.1.0"
-source = "git+https://github.com/alexsbryan/eudoxia?branch=canon-proof#57d27d6d1542f437452b4d94335d5a9327450b44"
+source = "git+https://github.com/alexsbryan/eudoxia?branch=canon-proof#c0e917e3b27cedf67c7adf112f8f0a7c93955824"
 dependencies = [
  "ed25519-dalek",
  "serde",
@@ -198,7 +198,7 @@ dependencies = [
 [[package]]
 name = "eudoxia-community"
 version = "0.1.0"
-source = "git+https://github.com/alexsbryan/eudoxia?branch=canon-proof#57d27d6d1542f437452b4d94335d5a9327450b44"
+source = "git+https://github.com/alexsbryan/eudoxia?branch=canon-proof#c0e917e3b27cedf67c7adf112f8f0a7c93955824"
 dependencies = [
  "eudoxia",
  "serde",
