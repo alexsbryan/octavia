@@ -23,17 +23,15 @@ Rust 1.95 or later.
 
 ```toml
 [dependencies]
-octavia = { git = "https://github.com/alexsbryan/octavia", rev = "7b7531f0db0814683379bc38848f31c659206bb4" }
-# Only to name canon's types (Act, a reading's Outcome), at the rev octavia's Cargo.toml pins.
-canon-core = { git = "https://github.com/alexsbryan/canon", rev = "78ded060714dea982860fcfb13d7efcc3db2c6d0" }
-canon-institution = { git = "https://github.com/alexsbryan/canon", rev = "78ded060714dea982860fcfb13d7efcc3db2c6d0" }
+octavia = { git = "https://github.com/alexsbryan/octavia" }
 serde_json = "1" # the example writes its acts as JSON
 ```
 
-canon and Eudoxia come through octavia. Every Eudoxia type you use (settings,
-`Use`, `Decision`, the door's walk) is re-exported from `octavia::group`, so you
-never pin a second Eudoxia. Pin canon at octavia's rev: any other builds a
-second canon, whose acts octavia will not take.
+Your Cargo.lock pins the commit. canon and Eudoxia come through octavia, at the
+revs it was tested with: `octavia::canon_core`, `octavia::canon_institution`
+and `octavia::eudoxia`, with Eudoxia's group types (settings, `Use`,
+`Decision`, the door's walk) in `octavia::group`. Depend on neither yourself:
+a second canon is a second `Act` type, and octavia will not take its acts.
 
 ## Example
 
@@ -42,9 +40,9 @@ printer and a seat in it for herself; Bo agrees to both. Bo also proposes a
 200 °C cap, which Kim has not answered.
 
 ```rust
-use canon_core::{Act, ActKind};
-use canon_institution::group::Outcome;
 use octavia::Governance;
+use octavia::canon_core::{Act, ActKind};
+use octavia::canon_institution::group::Outcome;
 use octavia::group::{
     Amount, Asked, Decision, Declared, Job, Limit, Offer, Seat, Setting, Slice, Starts, Takes,
     ThingId, Use, Value, Who, check_facts,

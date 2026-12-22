@@ -23,6 +23,11 @@ extern crate alloc;
 pub mod canon;
 pub mod group;
 
+// Re-exported so an app depends on octavia alone and never builds a second canon or Eudoxia whose types don't match.
+pub use canon_core;
+pub use canon_institution;
+pub use eudoxia;
+
 /// The README, whose example `cargo test` runs as a doctest so it cannot drift from the API.
 #[doc = include_str!("../README.md")]
 #[cfg(doctest)]
