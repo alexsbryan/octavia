@@ -23,6 +23,11 @@ extern crate alloc;
 pub mod canon;
 pub mod group;
 
+/// The README, whose example `cargo test` runs as a doctest so it cannot drift from the API.
+#[doc = include_str!("../README.md")]
+#[cfg(doctest)]
+pub struct Readme;
+
 use canon_core::{Act, ActId, ActKind, Decides, Pull, Scope};
 use canon_institution::group::{self as reading, Absence, Declaration, Edition, Kind, Outcome};
 use eudoxia_community::group::{

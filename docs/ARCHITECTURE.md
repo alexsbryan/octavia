@@ -4,6 +4,17 @@ octavia reads a group's record with canon and hands Eudoxia the facts a use is
 judged on. Everything here moved from Eudoxia with its behaviour kept; what a
 setting means, and how a use is judged on facts, stays Eudoxia's.
 
+`octavia::facts` reads each alternative a record (a `Slice`) leaves open with
+canon, hands Eudoxia the filings canon decided, and returns the facts a use is
+judged on. `Governance` serves canon's own reading of each alternative for a
+page to explain. When the alternatives disagree on who holds a seat, octavia
+never merges them into one seat (`tests/promise.rs`).
+
+`octavia::group` holds the record layer Eudoxia once carried: `fold` reads a
+carrier's record into a `GroupState`, `facts_of` turns that into Eudoxia's
+facts, and `group_json` answers a page in JSON. `octavia::canon` is the canon
+profile, which turns a canon log into the basis Eudoxia judges with.
+
 The canon profile (`octavia::canon`) calls canon's pinned interpreter. It receives held
 original Acts before lossy short-ID Log construction, validates their native IDs,
 rejects conflicting content/signature variants and preserves canon-produced full
@@ -140,3 +151,15 @@ record (`tests/sweep/institution.rs`, `Apart`).
 418 cases on which the lean engine and the judgment it replaced (removed after
 26c802d) answered alike on frozen inputs, and, in its `provenance`, how many
 agreed, which differ by design and why, and what could not be carried over.
+
+## Builds and gates
+
+The frozen vectors moved here from Eudoxia with the code, and
+`scripts/check_frozen.py` checks them byte for byte against the digests
+`tests/conformance/SOURCE` pins. `wasm/` builds `group_json` for a page that
+may run no WebAssembly: `wasm/build.sh` writes the wasm and its plain
+JavaScript, and holds each to the frozen group vectors.
+`scripts/check_plants.py` plants a fault in each guarded line, here or in the
+Eudoxia sources cargo resolved, and expects the named test to catch it. The
+README's example is a doctest (`src/lib.rs`, `Readme`), so `cargo test` fails
+when it no longer compiles or no longer answers yes.
