@@ -2091,7 +2091,8 @@ fn key(actor: &str) -> Option<String> {
     actor.strip_prefix("human:").map(ToString::to_string)
 }
 
-/// The record's evidence, as a set: every act's id, canon digest and signature, and whether the chains were whole.
+/// The record's evidence, as a set: every act's id, canon digest and signature, whether the chains were whole, and what
+/// the reader withheld.
 pub(crate) fn evidence(slice: &Slice) -> String {
     let acts = slice.members.iter().chain(&slice.acts);
     let set: BTreeSet<_> = acts
@@ -2101,8 +2102,13 @@ pub(crate) fn evidence(slice: &Slice) -> String {
         acts.iter().map(canon_core::sign::digest).collect()
     };
     let unsure: BTreeSet<_> = slice.unsure.iter().map(digests).collect();
-    let bytes = serde_json::to_vec(&(set, slice.complete, unsure)).expect("strings serialize");
-    hex(&bytes)
+    let whole = (set, slice.complete, unsure);
+    // What the reader withheld, only where it did: a slice withholding nothing digests as before it could.
+    let bytes = match (slice.withheld.as_slice(), slice.holds) {
+        ([], false) => serde_json::to_vec(&whole),
+        (withheld, holds) => serde_json::to_vec(&(whole, withheld, holds)),
+    };
+    hex(&bytes.expect("strings serialize"))
 }
 
 /// Most readings an unsure slice is judged under: past it they can't all be read, so every question waits as unsure.

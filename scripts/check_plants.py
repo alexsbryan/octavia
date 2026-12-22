@@ -506,6 +506,13 @@ cases = [
      '        return Ok((&e.actor, true));', 'group_sweep', 'the_door_answers_every_generated_history_as_the_plain_model_does'),
     ('group: an unattributable entry decides', 'src/group/record.rs', 'Made::Line(a, _) if !kept[i].tied => {',
      'Made::Line(a, _) if false && !kept[i].tied => {', 'group_sweep', 'the_door_answers_every_generated_history_as_the_plain_model_does'),
+    # src/lib.rs
+    ('facts: an unreadable entry dropped', 'src/lib.rs', '    record.withholds(&mut facts.unknown);\n',
+     '    record.withholds(&mut Vec::new());\n', 'group_commands', 'every_reader_case_reads_alike_by_facts_and_by_the_fold'),
+    ('facts: a part missing that holds the house read whole', 'src/lib.rs', '    record.withholds(&mut facts.unknown);\n',
+     '    record.withholds(&mut Vec::new());\n', 'group', 'every_group_vector_reads_alike_by_facts_and_by_the_fold'),
+    ('group: the evidence leaves out what the reader withheld', 'src/group/fold.rs', '        (withheld, holds) => serde_json::to_vec(&(whole, withheld, holds)),',
+     '        (_, _) => serde_json::to_vec(&whole),', 'group_commands', 'an_unreadable_rule_withholds_the_approvals_by_facts_as_by_the_fold'),
     # src/group/replay.rs
     ('group: replay reads a record other than the head read', 'src/group/replay.rs', 'if pin(given) != r.sha256 {',
      'if false && pin(given) != r.sha256 {', 'group_sweep', 'a_kept_decision_replays_from_the_bytes_it_pins_and_from_nothing_else'),

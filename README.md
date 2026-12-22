@@ -75,7 +75,7 @@ let record = Slice {
     acts: vec![act(majority, 1000, "human:kim"), job.clone(), yes(&job, 1150), seat.clone(), yes(&seat, 1250), cap],
     complete: true,
     unsure: vec![],
-    withheld: vec![],
+    withheld: vec![], // every act here was read
     holds: false,
 };
 
@@ -106,7 +106,10 @@ nothing until it is agreed, so 240 °C passes. `cargo test` runs this example.
 
 - **Facts.** `octavia::facts(&record, at)` reads each alternative the record
   leaves open: one, unless an entry could name either of two acts
-  (`Slice::unsure`). `facts.alternatives` holds every setting in each, in force
+  (`Slice::unsure`). From a carrier's record, take the slice from
+  `group::read(&record, &learned, caution)`: it carries what the reader can't
+  read (`Slice::withheld`) and whether a part missing holds the house
+  (`Slice::holds`), so the facts wait on them as the fold does. `facts.alternatives` holds every setting in each, in force
   or not; `facts.decided` says from when each was in force and whose yes it
   has; `facts.recheck` is the next moment the same record can read otherwise.
 - **The answer and its warrant.** `check_facts` (or `check_lend_facts`, under a

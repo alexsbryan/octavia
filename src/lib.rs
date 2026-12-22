@@ -51,7 +51,8 @@ const READINGS: usize = 64;
 /// A member's acceptance of a seat, as the app writes it.
 const ACCEPTS: &str = "svrngs.accepts/1";
 
-/// The facts Eudoxia judges a use on, from `record` at `at`: canon's reading of each alternative, as plain filings.
+/// The facts Eudoxia judges a use on, from `record` at `at`: canon's reading of each alternative, as plain filings,
+/// and what the record's reader withheld ([`group::Slice::withheld`], [`group::Slice::holds`]), as the fold reads it.
 pub fn facts(record: &group::Slice, at: i64) -> Facts {
     let view = Governance::of(record, at);
     let readings: Vec<Filings> = (view.each.iter().zip(view.readings()))
@@ -66,7 +67,9 @@ pub fn facts(record: &group::Slice, at: i64) -> Facts {
         acts: view.each.into_iter().flatten().collect(),
     };
     let whole = record.complete || record.acts.is_empty();
-    filings::facts(&readings, at, group::evidence(record), whole, &institution)
+    let mut facts = filings::facts(&readings, at, group::evidence(record), whole, &institution);
+    record.withholds(&mut facts.unknown);
+    facts
 }
 
 /// What a group decided and how, at one moment, each way its record can be read: what a page explains (who was asked,

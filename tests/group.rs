@@ -1563,6 +1563,49 @@ fn a_groups_record_reads_as_svrngs_read_it() {
     }
 }
 
+/// `facts` with its evidence left out: the fold's digests the record's entries, `octavia::facts`'s the acts read.
+fn but_evidence(facts: &group::Facts) -> Json {
+    let mut v = serde_json::to_value(facts).unwrap();
+    v.as_object_mut().unwrap().remove("evidence");
+    v
+}
+
+/// Every vector's record read by `octavia::facts`, from the slice `group::read` gives on what was learned under its
+/// caution, and by the fold: the same facts, every unknown included, so neither path answers where the other can't.
+/// Planted: a part missing that holds the house read whole.
+#[test]
+fn every_group_vector_reads_alike_by_facts_and_by_the_fold() {
+    let file = vectors("group.json");
+    let mut unlike = vec![];
+    for v in file["vectors"].as_array().unwrap() {
+        let (record, at, learned, caution) = fold_input(v);
+        let (state, next) = group::fold(&record, at, &learned, caution);
+        let folded = group::facts_of(&state);
+        let (read, learns) = group::read(&record, &learned, caution);
+        assert_eq!(learns, next, "{}: what to learn next", v["name"]);
+        let facts = octavia::facts(&read.slice, at);
+        if but_evidence(&facts) != but_evidence(&folded) {
+            unlike.push(format!(
+                "{}\n  facts {}\n  fold  {}",
+                v["name"],
+                but_evidence(&facts),
+                but_evidence(&folded)
+            ));
+        }
+        // On one slice the two read the same evidence too.
+        let sliced = group::facts_of(&group::fold_slice(&read.slice, at));
+        if facts != sliced {
+            unlike.push(format!("{}: the slice folded reads otherwise", v["name"]));
+        }
+    }
+    assert!(
+        unlike.is_empty(),
+        "{} unlike:\n{}",
+        unlike.len(),
+        unlike.join("\n")
+    );
+}
+
 /// What a vector folds: its record, when, on what was learned, under what caution.
 fn fold_input(v: &Json) -> (Record, i64, Learned, Caution) {
     let fold = &v["input"]["fold"];

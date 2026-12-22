@@ -1,5 +1,6 @@
 //! A group's command approvals, read by the one fold that reads its settings: svrngs's reader cases
-//! (conformance/commands.json, copied from svrngs apps/house-rules/reader/cases.json), each answered alike.
+//! (conformance/commands.json, copied from svrngs apps/house-rules/reader/cases.json, and [`LATER`]), each answered
+//! alike, and read alike by `octavia::facts` and by the fold.
 //!
 //! Run: `cargo test --manifest-path community/Cargo.toml --locked --all-features --test group_commands`.
 use octavia::group::{self, Caution, Command, Entry, Learned, Reading, Record, Span, Status};
@@ -34,11 +35,21 @@ pub struct Case {
 /// Each label with what it names.
 type Labels = Vec<(String, String)>;
 
+/// The case svrngs's reader added after commands.json was frozen (svrngs apps/house-rules/reader/cases.json@e2695913d),
+/// as written there.
+const LATER: &str = r#"{"name": "placed in the commands room and in another in the same second, agreed by everyone: in no one room, not an approval", "from": "the house decides by most of it, and adopts everyone's agreement for its commands room", "at": 2000, "entries": [{"label": "grant", "person": "cy", "ts_unix": 1004, "act": {"op": "assert", "text": "$approval"}}, {"person": "cy", "ts_unix": 1005, "act": {"op": "scoped", "commitment": "@grant", "scope": "house.commands"}}, {"person": "cy", "ts_unix": 1005, "act": {"op": "scoped", "commitment": "@grant", "scope": "house.c"}}, {"person": "dee", "ts_unix": 1006, "act": {"op": "position", "about": "@grant", "pull": "toward", "because": ""}}, {"person": "ada", "ts_unix": 1007, "act": {"op": "position", "about": "@grant", "pull": "toward", "because": ""}}], "expect": {"adopted": true, "approvals": []}}"#;
+
+/// svrngs's 24 reader cases: the frozen file's 23 and [`LATER`] after them.
+fn file() -> String {
+    let mut file: Value = serde_json::from_str(include_str!("conformance/commands.json")).unwrap();
+    let cases = file["cases"].as_array_mut().unwrap();
+    cases.push(serde_json::from_str(LATER).unwrap());
+    file.to_string()
+}
+
 /// The file's cases, each entry made the record's: its writer's device signs it, its person's first key as given.
 pub fn cases() -> Vec<Case> {
-    cases_of(include_str!("conformance/commands.json"), &|person| {
-        format!("{person}-key")
-    })
+    cases_of(&file(), &|person| format!("{person}-key"))
 }
 
 /// The cases of a file read as `text`, an entry's person's key `key(person)` unless it gives one.
@@ -189,7 +200,7 @@ fn unlike(cases: &[Case]) -> Vec<String> {
 #[test]
 fn every_reader_case_answers_alike() {
     let cases = cases();
-    assert_eq!(cases.len(), 23, "every case read");
+    assert_eq!(cases.len(), 24, "every case read");
     let unlike = unlike(&cases);
     assert!(
         unlike.is_empty(),
@@ -212,7 +223,7 @@ fn every_reader_case_answers_alike_with_keys_as_long_as_real_ones() {
         ("dee-key", "64".repeat(32)),
     ];
     // Made long in the file, so each "@label" names the act its long keys make.
-    let mut text = include_str!("conformance/commands.json").to_string();
+    let mut text = file();
     for (short, long) in &keys {
         text = text.replace(short, long);
     }
@@ -232,6 +243,77 @@ fn every_reader_case_answers_alike_with_keys_as_long_as_real_ones() {
         unlike.len(),
         unlike.join("\n")
     );
+}
+
+/// `facts` with its evidence left out: the fold's digests the record's entries, `octavia::facts`'s the acts read.
+fn but_evidence(facts: &group::Facts) -> Value {
+    let mut v = serde_json::to_value(facts).unwrap();
+    v.as_object_mut().unwrap().remove("evidence");
+    v
+}
+
+/// Each reader case read by `octavia::facts`, from the slice of the record, and by the fold: the same facts, every
+/// unknown included, so neither path answers where the other can't. Planted: an unreadable entry dropped.
+#[test]
+fn every_reader_case_reads_alike_by_facts_and_by_the_fold() {
+    let room = canon_core::Scope::new("house").unwrap();
+    let mut unlike = vec![];
+    for case in cases() {
+        let (state, _) = group::fold(&case.record, case.at, &Learned::default(), Caution::Light);
+        let folded = group::facts_of(&state);
+        // A reader with no memory, under light caution, reads the slice `read_entries` gives.
+        let read = group::read_entries(&case.record, &room);
+        let (kept, _) = group::read(&case.record, &Learned::default(), Caution::Light);
+        let json = |s: &group::Slice| serde_json::to_value(s).unwrap();
+        assert_eq!(json(&read.slice), json(&kept.slice), "{}", case.name);
+        let facts = octavia::facts(&read.slice, case.at);
+        if but_evidence(&facts) != but_evidence(&folded) {
+            unlike.push(format!(
+                "{}\n  facts {}\n  fold  {}",
+                case.name,
+                but_evidence(&facts),
+                but_evidence(&folded)
+            ));
+        }
+        // On one slice the two read the same evidence too.
+        let sliced = group::facts_of(&group::fold_slice(&read.slice, case.at));
+        if facts != sliced {
+            unlike.push(format!("{}: the slice folded reads otherwise", case.name));
+        }
+    }
+    assert!(
+        unlike.is_empty(),
+        "{} unlike:\n{}",
+        unlike.len(),
+        unlike.join("\n")
+    );
+}
+
+/// A rule with no words, which canon can't read, beside an approval: `octavia::facts` holds the approvals unknown, as
+/// the fold does, and a slice that dropped it is other evidence. Planted: the evidence leaves out what was withheld.
+#[test]
+fn an_unreadable_rule_withholds_the_approvals_by_facts_as_by_the_fold() {
+    let case = (cases().into_iter())
+        .find(|c| c.name.starts_with("a rule with no words"))
+        .unwrap();
+    let room = canon_core::Scope::new("house").unwrap();
+    let slice = group::read_entries(&case.record, &room).slice;
+    assert_eq!(
+        slice.withheld,
+        vec![format!("e{}", case.record.entries.len() - 1)]
+    );
+    let facts = octavia::facts(&slice, case.at);
+    let withheld = group::Unknown {
+        thing: None,
+        reason: group::Reason::Unreadable,
+        commands: true,
+    };
+    assert_eq!(facts.unknown, vec![withheld]);
+    let dropped = group::Slice {
+        withheld: vec![],
+        ..slice.clone()
+    };
+    assert_ne!(octavia::facts(&dropped, case.at).evidence, facts.evidence);
 }
 
 #[test]

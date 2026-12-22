@@ -6,7 +6,12 @@ setting means, and how a use is judged on facts, stays Eudoxia's.
 
 `octavia::facts` reads each alternative a record (a `Slice`) leaves open with
 canon, hands Eudoxia the filings canon decided, and returns the facts a use is
-judged on. `Governance` serves canon's own reading of each alternative for a
+judged on, with what the record's reader withheld (`Slice::withheld`,
+`Slice::holds`) unknown as the fold holds it. Over the slice `group::read`
+gives, it and `facts_of` of the fold agree on every unknown and all but the
+evidence, which digests acts here and the record's entries there, for every
+svrngs reader case and every frozen vector (`tests/group_commands.rs`,
+`tests/group.rs`). `Governance` serves canon's own reading of each alternative for a
 page to explain. When the alternatives disagree on who holds a seat, octavia
 never merges them into one seat (`tests/promise.rs`).
 
