@@ -11,8 +11,8 @@ readme = "README.md"
 [dependencies]
 canon-core = { git = "https://github.com/alexsbryan/canon", rev = "78ded060714dea982860fcfb13d7efcc3db2c6d0" }
 canon-institution = { git = "https://github.com/alexsbryan/canon", rev = "78ded060714dea982860fcfb13d7efcc3db2c6d0" }
-eudoxia-community = { git = "https://github.com/alexsbryan/eudoxia", branch = "canon-proof", default-features = false }
-eudoxia = { git = "https://github.com/alexsbryan/eudoxia", branch = "canon-proof", default-features = false }
+eudoxia-community = { git = "https://github.com/alexsbryan/eudoxia", branch = "main", default-features = false }
+eudoxia = { git = "https://github.com/alexsbryan/eudoxia", branch = "main", default-features = false }
 serde = { version = "1", default-features = false, features = ["derive", "alloc"] }
 serde_json = { version = "1", default-features = false, features = ["alloc"] }
 sha2 = { version = "0.10", default-features = false }
