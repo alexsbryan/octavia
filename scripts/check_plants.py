@@ -450,6 +450,10 @@ cases = [
     ('group: sanctions: no ladder read as any', 'src/group/fold.rs', 'fates[i].held = Some(Why::NoLadder);',
      '', 'sanctions', 'with_no_ladder_a_sanction_is_said_never_enforced'),
     # src/group/record.rs
+    ('group: a record judged at an entry however far past the clock', 'src/group/record.rs', 'times.filter(|&t| t <= reach).fold(now, i64::max)',
+     'times.fold(now, i64::max)', 'group', 'a_record_is_judged_at_its_newest_entry_within_reach_of_the_clock'),
+    ('group: a record judged at the clock past its newest entry', 'src/group/record.rs', 'times.filter(|&t| t <= reach).fold(now, i64::max)',
+     'times.filter(|&t| t <= reach).fold(now, |at, _| at)', 'group', 'a_record_is_judged_at_its_newest_entry_within_reach_of_the_clock'),
     ("record: a founder's say begins with the house, not when they began", 'src/group/record.rs', 'let span = (s.joined.unwrap_or(FOUNDED_AT), s.left);',
      'let span = (s.joined.unwrap_or(0), s.left);', 'group', 'a_groups_record_reads_as_svrngs_read_it'),
     ('record: a leaver keeps their say', 'src/group/record.rs', '        acts.extend(left);\n',

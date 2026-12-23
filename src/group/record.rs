@@ -871,6 +871,18 @@ fn writer(actor: &str, (ops, spans): (&[Entry], &[Span])) -> String {
     op.or_else(first).map_or("a member".into(), Clone::clone)
 }
 
+/// Seconds past a reader's clock an entry may be timed and still be read now: a writer times its entry past the newest
+/// it holds, so one written in a busy second is ahead of the clock; further out is wrong, not skewed (krb5 `clockskew`).
+pub const AHEAD_SECS: i64 = 300;
+
+/// The moment `records` are judged at by a reader whose clock says `now`: their newest entry's time when that is later,
+/// at most [`AHEAD_SECS`] on, else `now`. An entry timed past that moves nothing, and `fold` sets it aside as ahead.
+pub fn judged_at<'a>(records: impl IntoIterator<Item = &'a Record>, now: i64) -> i64 {
+    let reach = now.saturating_add(AHEAD_SECS);
+    let times = (records.into_iter().flat_map(|r| &r.entries)).map(|e| e.ts_unix);
+    times.filter(|&t| t <= reach).fold(now, i64::max)
+}
+
 /// What `fold` reads of a group's house kept in `room`, whose record it waits on, whose chain has a gap between
 /// verified entries, unlike a tail not seen yet, and each entry as read; read by a reader with no memory, under light
 /// caution.

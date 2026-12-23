@@ -2034,3 +2034,52 @@ fn a_change_of_procedure_under_a_wait_is_read_again_when_the_wait_ends() {
     assert!(!reused);
     assert_eq!(got, fresh);
 }
+
+/// judged_at: a record is judged at its newest entry's time up to AHEAD_SECS past the clock, else at the clock, so a yes
+/// timed ahead within reach carries its proposal now and one further out moves nothing. Planted: the cap; the later.
+#[test]
+fn a_record_is_judged_at_its_newest_entry_within_reach_of_the_clock() {
+    let mut g = Group::new(&["ana", "bo"]);
+    let p = g.propose(two_at_once(), 1100, "ana");
+    let at = |g: &Group, now| group::judged_at([&g.record()], now);
+    assert_eq!(at(&g, 5000), 5000, "every entry before the clock");
+    assert_eq!(at(&g, 1099), 1100, "an entry past the clock, counted");
+    let mut far = Group {
+        people: g.people.clone(),
+        acts: g.acts.clone(),
+    };
+    g.yes(&p, 1100 + group::AHEAD_SECS, "bo");
+    far.yes(&p, 1100 + group::AHEAD_SECS + 1, "bo");
+    assert_eq!(
+        at(&g, 1100),
+        1100 + group::AHEAD_SECS,
+        "a yes timed at the reach, counted"
+    );
+    assert_eq!(at(&far, 1100), 1100, "a yes past the reach moves nothing");
+    let state = |g: &Group, now| {
+        let (s, _) = group::fold(&g.record(), at(g, now), &Learned::default(), Caution::Light);
+        s.proposals.iter().find(|q| q.act == p).unwrap().state
+    };
+    assert_eq!(
+        state(&g, 1100),
+        State::Agreed,
+        "judged when bo's yes is held"
+    );
+    assert_ne!(
+        state(&far, 1100),
+        State::Agreed,
+        "bo's yes set aside as ahead"
+    );
+    let mut other = Group::new(&["cy"]);
+    other.propose(two_at_once(), 1150, "cy");
+    let both = group::judged_at([&far.record(), &other.record()], 1100);
+    assert_eq!(both, 1150, "the newest across every record on the path");
+}
+
+fn two_at_once() -> Value {
+    Value::Limit(Limit {
+        thing: Some(films()),
+        at_once: core::num::NonZeroU16::new(2),
+        ..Limit::default()
+    })
+}

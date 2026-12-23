@@ -50,6 +50,10 @@ The recheck is the first moment anything read could change with nothing more
 written: an act dated ahead, a proposal's or a room grant's wait ending, a
 value's own `until`, and the second after a term of a place or a room, so a
 fold kept before a room lapses is never gone on from past it.
+`judged_at` is the clock to fold at, for every surface alike: the later of the
+reader's clock and the newest entry's time, at most `AHEAD_SECS` (300 s) on. A
+writer times an entry past the newest it holds, so one written in a busy second
+is ahead of every clock; one further out moves nothing and is set aside.
 
 `read_entries` turns the record into canon's acts by first key: membership
 becomes the group's grants; an entry speaks for its writer's first key, or, in
